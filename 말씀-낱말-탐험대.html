@@ -2,13 +2,15 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
 <style>
+@font-face{font-family:"JuaApp";src:url("fonts/Jua-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"GowunApp";src:url("fonts/GowunDodum-Regular.ttf") format("truetype");font-display:swap}
 /* 레이아웃: 한 화면 게임. 위에 달란트·소리 막대, 단계 지도, 문제 카드 → 정답 → 뜻 익히기 카드 → 가리고 떠올리기 */
 :root{
   --sand:#F6EBD3; --scroll:#FFF9EC; --olive:#5E7F3A; --olive-dark:#3F5A24; --sky:#3E6FA8;
   --gold:#E8B53B; --ink:#3A2E22; --soft:#7A6A55; --line:#E3D2AE;
   --ok:#3E9B5C; --no:#D9534A; --fire:#E8792E;
-  --display:"Jua","Gowun Dodum",system-ui,sans-serif;
-  --body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --display:"JuaApp","Jua","GowunApp","Gowun Dodum",system-ui,sans-serif;
+  --body:"GowunApp","Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -1102,7 +1104,11 @@ function ordQ(it,q){
         if(play.over||done||b.disabled)return;sfx("tap");if(!line.length)fb().innerHTML="";line.push(+b.dataset.i);draw();
         if(line.length<n)return;
         const ol=document.getElementById("oline");
-        if(oks.includes(line.map(i=>q.ord[i]).join(SEP))){done=true;stopTimer();ol.classList.add("right");box.querySelectorAll("button").forEach(x=>x.disabled=true);award(it,ol);bookDone(it,q);return}
+        if(oks.includes(line.map(i=>q.ord[i]).join(SEP))){done=true;stopTimer();ol.classList.add("right");box.querySelectorAll("button").forEach(x=>x.disabled=true);award(it,ol);
+          /* 함께 맞는 차례로 놓으면 맞다고 하고 기본 차례를 보여 준다(2026-11-29 룡) */
+          const base=line.map(i=>q.ord[i]).join(SEP)===q.ord.join(SEP);
+          if(!base)fb().innerHTML=`<div class="panel good"><h2>이것도 말이 돼요!</h2><p>원래 차례: ${esc(q.c[q.a])}</p></div>`;
+          bookDone(it,q,base?1100:3400);return}
         ol.classList.add("no");
         if(!miss("차례가 달라! 다시 놓아 봐.")){const pl=play;box.querySelectorAll("button").forEach(x=>x.disabled=true);setTimeout(()=>{if(play===pl&&!done&&document.getElementById("ordBox")){line=[];draw()}},700)}});
     }
@@ -1192,14 +1198,14 @@ function pick(it,q,i,btn){
   if(q.noMean||play.exam)bookDone(it,q);else meanQuiz(it,q);
 }
 /* 책 꼴 문제: 맞히면 1초 뒤 다음 / 두 번 틀리면 정답·풀이를 보여 주고 주머니에 넣고 다음 */
-function bookDone(it,q){
+function bookDone(it,q,ms=1100){
   const w=ansW(q);
   if(it.first){play.perfect++;if(okW(w))master(w,1);
     /* 구출 작전: 맞히면 그림 한 조각이 바로 붙는다 */
     const rb=play.exam&&document.getElementById("rescue");if(rb){rb.outerHTML=rescueBox(play.perfect,play.i/EXAM_N,"",play.perfect-1,true);
       const R=rescueR();if(play.perfect===EXAM_PASS)toast(`${R.unit} ${EXAM_PASS}${R.cnt} 완성!`)}}
   else{play.wrong.push(it.qi);if(okW(w))bagAdd(w)}
-  const pl=play;setTimeout(()=>{if(play===pl&&!play.over&&document.getElementById("ch"))nextStep()},1100);
+  const pl=play;setTimeout(()=>{if(play===pl&&!play.over&&document.getElementById("ch"))nextStep()},ms);
 }
 function reveal(it,q){
   stopTimer();const ans=q.multi||[q.a];
