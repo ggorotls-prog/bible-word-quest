@@ -14,3 +14,11 @@ android/app/src/main/assets/game.html
 # 공개 저장소에 올리지 않음 (2026-11-22: 참고 교재 사진, Claude 설정)
 참고자료/
 .claude/
+
+# 한자 물맷돌 앱
+android-hanja/.gradle
+android-hanja/build
+android-hanja/app/build
+android-hanja/local.properties
+android-hanja/app/src/main/assets/game.html
+android-hanja/app/src/main/assets/hanzi-writer.min.js

@@ -1,0 +1,2 @@
+Hanzi Writer 3.7.2 (https://github.com/chanind/hanzi-writer) - MIT License, Copyright (c) 2014 David Chanin
+Stroke data: hanzi-writer-data, derived from Make Me a Hanzi (https://github.com/skishore/makemeahanzi), Arphic Public License.
