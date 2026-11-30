@@ -14,6 +14,7 @@
   --f-hanja:'Noto Serif KR','Noto Serif CJK KR','Batang','AppleMyungjo',serif;
 }
 html,body{height:100%}
+html{touch-action:pan-x pan-y}
 body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -28,11 +29,19 @@ button:active{transform:translateY(2px)}
 
 /* 마을 지도 */
 .lead{margin:0;color:var(--soft)}
-.road{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.zone{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:18px;background:var(--card);min-width:0}
-.zone .zc{font-family:var(--f-hanja);font-size:30px;letter-spacing:6px;line-height:1.2}
-.zone .zn{font-size:19px}
-.zone .zs{font-family:var(--f-body);font-size:14px;color:var(--soft)}
+.road{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.door{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:16px;border-radius:18px;min-width:0}
+.door .dt{font-size:21px}
+.door .ds{font-family:var(--f-hanja);font-size:20px;letter-spacing:4px}
+.door .dn{font-family:var(--f-body);font-size:14px}
+.door.pre{background:var(--sun)}
+.door.rev{background:#DDEFE7;border-color:var(--jade)}
+.door[disabled]{opacity:.5;border-style:dashed;cursor:not-allowed}
+.zone{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:18px;background:var(--card);min-width:0}
+.zone .zc{font-family:var(--f-hanja);font-size:22px;letter-spacing:3px;line-height:1.3;white-space:nowrap}
+.zone .zn{font-size:17px}
+.zone .zs{font-family:var(--f-body);font-size:13px;color:var(--soft)}
 .zone.done{background:#DDEFE7;border-color:var(--jade)}
 .zone.next{background:var(--sun)}
 .zone.next .zs{color:var(--ink)}
@@ -115,7 +124,11 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
 
   <section id="home">
     <div style="display:flex;flex-direction:column;gap:12px">
-      <p class="lead">한자를 바르게 써서 물맷돌을 던지자. 골리앗을 물리치면 다음 골목이 열려.</p>
+      <div class="doors">
+        <button class="door pre" id="dPre" type="button"><span class="dt">새 글자 만나기</span><span class="ds" id="dPreC"></span><span class="dn" id="dPreN"></span></button>
+        <button class="door rev" id="dRev" type="button"><span class="dt">배운 글자로 골리앗과 싸우기</span><span class="ds" id="dRevC"></span><span class="dn" id="dRevN"></span></button>
+      </div>
+      <h2>마을 지도</h2>
       <div class="road" id="road"></div>
       <h2 id="cardt">모은 한자 카드</h2>
       <div class="cards" id="cards"></div>
@@ -202,25 +215,22 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
 <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.2/dist/hanzi-writer.min.js"></script>
 <script>
 const DATA={"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383 Q 928 379 935 390 Q 944 405 930 419 Q 896 452 845 475 Q 829 482 798 473 Q 723 460 480 434 Q 180 409 137 408 Q 130 408 124 408 Q 108 408 106 395 Q 105 380 127 363 Q 146 348 183 334 Q 195 330 216 338 Q 232 344 306 354 Q 400 373 518 382 Z"],"medians":[[[121,393],[193,372],[417,402],[827,434],[920,401]]]},"二":{"strokes":["M 308 603 Q 260 597 293 574 Q 339 544 436 558 Q 551 576 673 596 Q 731 608 741 615 Q 753 625 747 636 Q 738 652 702 663 Q 669 672 559 641 Q 424 610 308 603 Z","M 517 212 Q 569 213 620 219 Q 756 229 896 214 Q 921 210 929 220 Q 938 235 924 248 Q 891 279 842 302 Q 826 309 797 301 Q 728 286 481 261 Q 172 236 155 234 Q 142 234 128 234 Q 113 234 111 221 Q 110 208 131 191 Q 150 176 185 163 Q 197 159 217 167 Q 233 173 306 183 Q 400 202 517 212 Z"],"medians":[[[293,587],[386,581],[688,633],[733,629]],[[126,219],[195,200],[469,236],[823,263],[916,230]]]},"三":{"strokes":["M 326 667 Q 283 663 312 640 Q 369 610 428 623 Q 543 641 665 661 Q 720 671 729 678 Q 739 688 735 698 Q 728 711 693 722 Q 660 731 561 701 Q 420 673 326 667 Z","M 329 421 Q 304 417 332 392 Q 348 379 385 383 Q 557 405 685 416 Q 721 420 709 440 Q 694 462 657 472 Q 621 479 558 466 Q 435 441 329 421 Z","M 130 165 Q 102 162 122 139 Q 140 120 163 113 Q 191 104 212 110 Q 515 179 929 157 Q 930 158 933 157 Q 960 156 967 167 Q 974 183 953 201 Q 884 255 835 246 Q 643 210 130 165 Z"],"medians":[[[316,655],[367,645],[416,648],[660,692],[722,692]],[[331,407],[375,405],[628,443],[657,443],[700,432]],[[127,152],[158,142],[195,139],[500,178],[846,204],[881,200],[955,174]]],"radStrokes":[0]},"四":{"strokes":["M 181 600 Q 160 612 138 618 Q 131 621 125 615 Q 115 608 127 596 Q 187 488 192 250 Q 193 186 231 153 Q 234 150 239 147 Q 258 141 260 176 Q 260 179 260 181 L 256 222 Q 255 237 233 382 Q 223 476 218 552 C 216 582 208 586 181 600 Z","M 717 200 Q 732 151 739 143 Q 746 131 756 132 Q 768 133 780 152 Q 822 206 870 461 Q 880 527 903 564 Q 916 579 914 589 Q 915 605 874 643 Q 825 691 790 679 Q 784 679 778 677 Q 756 673 680 666 Q 451 647 302 616 Q 220 604 181 600 C 151 597 189 543 218 552 Q 222 553 236 558 Q 294 576 370 589 L 410 596 Q 485 611 523 611 L 589 618 Q 686 630 773 631 Q 798 632 810 616 Q 825 603 823 571 Q 820 493 784 354 Q 759 245 748 231 Q 747 227 739 225 Q 733 226 726 230 C 709 223 709 223 717 200 Z","M 370 589 Q 391 546 349 422 Q 336 386 316 357 Q 306 341 296 326 Q 292 322 289 316 Q 286 307 295 308 Q 322 308 372 379 Q 408 436 424 507 Q 428 529 436 547 Q 443 559 439 570 Q 429 585 410 596 C 385 612 359 617 370 589 Z","M 523 611 Q 524 608 529 604 Q 545 585 545 536 Q 546 493 546 439 Q 545 384 570 366 Q 592 345 691 351 Q 725 352 735 368 Q 745 378 738 386 Q 731 393 634 397 Q 589 400 587 441 Q 581 502 605 588 Q 609 603 601 612 Q 597 616 589 618 C 562 631 504 634 523 611 Z","M 260 181 Q 270 180 283 180 Q 421 199 717 200 C 747 200 748 209 726 230 Q 693 269 620 252 Q 418 225 256 222 C 226 221 230 183 260 181 Z"],"medians":[[[132,606],[163,582],[189,529],[224,229],[244,159]],[[187,595],[227,581],[466,625],[712,650],[801,654],[833,638],[866,588],[816,348],[781,226],[760,193],[755,149]],[[377,587],[408,560],[387,462],[351,379],[298,316]],[[530,611],[571,584],[566,446],[579,393],[608,377],[638,373],[699,371],[732,379]],[[263,216],[285,201],[651,229],[697,224],[706,211]]],"radStrokes":[0,1,4]},"五":{"strokes":["M 499 673 Q 590 688 686 701 Q 750 711 761 720 Q 771 729 767 738 Q 760 753 727 762 Q 693 772 598 744 Q 453 713 314 705 Q 272 701 301 680 Q 340 653 430 664 Q 440 665 452 667 L 499 673 Z","M 482 468 Q 494 520 507 568 Q 525 635 524 641 Q 512 660 499 673 C 479 695 448 697 452 667 Q 461 625 443 526 Q 436 499 428 460 L 419 421 Q 395 322 357 159 C 350 130 401 136 408 165 Q 442 307 472 429 L 482 468 Z","M 641 177 Q 678 360 738 416 Q 759 438 741 459 Q 722 475 661 505 Q 640 514 614 505 Q 545 481 482 468 L 428 460 Q 355 450 280 446 Q 261 446 262 434 Q 265 424 286 416 Q 314 401 357 413 Q 388 417 419 421 L 472 429 Q 527 439 584 446 Q 614 452 625 440 Q 643 421 637 384 Q 615 266 585 174 C 576 145 635 148 641 177 Z","M 357 159 Q 329 158 301 152 Q 159 130 72 134 Q 62 135 53 128 Q 46 121 52 110 Q 64 94 119 62 Q 134 55 156 64 Q 339 130 526 140 Q 670 152 937 99 Q 943 99 949 97 Q 970 93 977 103 Q 984 115 964 132 Q 883 199 844 191 Q 840 191 837 189 Q 807 183 641 177 L 585 174 Q 521 178 408 165 L 357 159 Z"],"medians":[[[304,694],[343,685],[400,686],[704,735],[753,733]],[[460,663],[489,633],[483,587],[391,195],[375,174],[362,168]],[[273,435],[308,428],[345,430],[616,476],[654,467],[685,434],[619,200],[592,179]],[[63,118],[138,97],[419,149],[654,161],[855,153],[905,138],[966,110]]],"radStrokes":[0,3]},"六":{"strokes":["M 472 702 Q 502 677 534 645 Q 552 629 572 630 Q 585 631 592 649 Q 598 668 585 705 Q 578 727 541 744 Q 447 771 436 764 Q 429 758 432 742 Q 436 729 472 702 Z","M 128 467 Q 103 464 121 443 Q 137 427 159 419 Q 184 412 205 418 Q 427 478 848 478 Q 875 478 901 477 Q 925 477 931 487 Q 938 502 918 519 Q 846 571 778 551 Q 514 509 128 467 Z","M 346 344 Q 342 241 202 138 Q 169 116 152 101 Q 139 86 157 88 Q 220 85 332 184 Q 405 257 428 279 Q 443 291 430 311 Q 391 359 360 361 Q 347 361 346 344 Z","M 611 302 Q 675 223 752 114 Q 767 86 785 79 Q 795 76 806 87 Q 822 100 815 155 Q 811 224 623 335 Q 620 338 618 338 Q 608 347 603 332 Q 600 316 611 302 Z"],"medians":[[[441,756],[455,743],[531,705],[568,654]],[[125,455],[184,444],[454,484],[805,517],[851,515],[918,494]],[[360,347],[383,297],[347,242],[292,181],[249,145],[162,97]],[[611,333],[753,186],[774,154],[789,97]]],"radStrokes":[2,3]},"七":{"strokes":["M 433 375 Q 649 436 864 443 Q 889 443 895 453 Q 901 469 887 480 Q 812 531 750 510 Q 698 494 450 429 Q 441 428 434 424 L 387 414 Q 314 398 270 386 Q 204 367 103 353 Q 88 352 88 339 Q 89 326 111 313 Q 130 303 166 293 Q 179 290 196 301 Q 253 328 386 363 L 433 375 Z","M 386 363 Q 386 159 409 117 Q 445 69 575 64 Q 719 58 792 93 Q 805 102 804 113 Q 800 132 779 142 Q 749 157 729 154 Q 716 154 707 147 Q 680 125 543 118 Q 473 118 450 150 Q 426 189 433 375 L 434 424 Q 437 644 465 686 Q 481 714 452 734 Q 416 759 394 765 Q 363 772 354 758 Q 347 748 357 739 Q 391 705 388 630 Q 391 551 387 414 L 386 363 Z"],"medians":[[[101,340],[172,328],[492,417],[767,476],[820,476],[882,461]],[[364,750],[397,734],[424,701],[407,327],[414,194],[431,131],[477,103],[544,91],[658,97],[747,116],[784,112]]],"radStrokes":[0]},"八":{"strokes":["M 317 465 Q 318 338 155 190 Q 136 178 79 126 Q 67 110 85 113 Q 110 114 146 137 Q 258 209 325 305 Q 368 363 406 409 Q 419 422 404 441 Q 355 486 329 484 Q 316 483 317 465 Z","M 446 687 Q 507 636 530 577 Q 608 343 711 190 Q 732 163 846 151 Q 892 147 958 141 Q 983 140 984 146 Q 984 152 963 163 Q 756 269 675 396 Q 621 480 551 644 Q 530 690 483 702 Q 449 709 445 702 Q 438 692 446 687 Z"],"medians":[[[331,470],[358,421],[291,303],[204,206],[143,156],[89,123]],[[452,695],[484,681],[525,640],[645,378],[693,302],[755,227],[839,190],[978,147]]]},"九":{"strokes":["M 388 486 Q 319 225 74 56 Q 59 44 74 41 Q 92 42 133 60 Q 217 103 278 166 Q 348 230 380 303 Q 438 441 451 505 L 456 539 Q 456 593 481 702 Q 487 733 500 762 Q 510 784 490 795 Q 430 835 398 823 Q 382 817 390 799 Q 411 762 412 689 Q 402 550 396 523 L 388 486 Z","M 451 505 Q 520 527 570 535 Q 592 539 598 534 Q 602 527 598 511 Q 490 112 639 36 Q 676 18 741 10 Q 877 -3 968 54 Q 989 66 980 90 Q 961 156 954 255 Q 953 274 946 273 Q 940 273 935 254 Q 925 212 913 164 Q 903 127 879 104 Q 860 86 800 80 Q 733 70 679 89 Q 631 104 616 136 Q 594 173 602 259 Q 612 350 654 464 Q 673 512 702 538 Q 718 551 717 564 Q 716 576 646 607 Q 631 617 613 602 Q 568 572 456 539 L 396 523 Q 335 510 278 493 Q 232 483 156 482 Q 141 483 144 467 Q 147 455 174 439 Q 205 421 243 437 Q 321 465 388 486 L 451 505 Z"],"medians":[[[402,808],[428,792],[451,765],[424,515],[412,464],[374,360],[330,274],[266,191],[170,103],[78,49]],[[153,472],[190,458],[227,459],[587,561],[638,560],[646,551],[639,520],[618,464],[589,349],[576,202],[589,136],[603,107],[642,70],[679,55],[736,43],[801,43],[872,55],[917,78],[932,98],[946,267]]],"radStrokes":[1]},"十":{"strokes":["M 541 450 Q 754 474 901 462 Q 935 462 940 467 Q 949 482 935 494 Q 862 560 793 538 Q 745 529 542 499 L 482 492 Q 355 479 290 469 Q 218 457 112 455 Q 97 455 96 443 Q 95 430 116 414 Q 134 401 168 388 Q 180 384 199 393 Q 215 399 292 413 Q 377 434 482 444 L 541 450 Z","M 482 444 Q 482 240 478 171 Q 475 -6 495 -40 Q 511 -56 521 -34 Q 539 21 540 425 Q 540 438 541 450 L 542 499 Q 543 722 569 763 Q 576 781 555 798 Q 528 819 482 830 Q 461 836 447 821 Q 437 812 450 799 Q 480 774 482 739 Q 482 651 482 492 L 482 444 Z"],"medians":[[[109,442],[177,422],[373,456],[819,505],[869,499],[932,476]],[[456,811],[484,803],[522,767],[512,593],[507,-33]]]}};
-const CH=[
- {c:'一',hun:'한',eum:'일',cnt:'한'},{c:'二',hun:'두',eum:'이',cnt:'두'},{c:'三',hun:'석',eum:'삼',cnt:'세'},
- {c:'四',hun:'넉',eum:'사',cnt:'네'},{c:'五',hun:'다섯',eum:'오',cnt:'다섯'},{c:'六',hun:'여섯',eum:'륙',cnt:'여섯'},
- {c:'七',hun:'일곱',eum:'칠',cnt:'일곱'},{c:'八',hun:'여덟',eum:'팔',cnt:'여덟'},{c:'九',hun:'아홉',eum:'구',cnt:'아홉'},{c:'十',hun:'열',eum:'십',cnt:'열'}
-];
-const ZONES=[
- {name:'첫째 골목',chars:[0,1,2],pay:10},
- {name:'둘째 골목',chars:[3,4,5],pay:10},
- {name:'셋째 골목',chars:[6,7,8,9],pay:10},
- {name:'대장 골리앗',chars:[0,1,2,3,4,5,6,7,8,9],pay:20,boss:true}
-];
-const KEY='hanja-stone-v1', INK='#1B2422', HEARTS=3;
+const NUM=['한','두','세','네','다섯','여섯','일곱','여덟','아홉','열'];
+const CH=[["一","한","일"],["二","두","이"],["三","석","삼"],["四","넉","사"],["五","다섯","오"],["六","여섯","륙"],["七","일곱","칠"],["八","여덟","팔"],["九","아홉","구"],["十","열","십"],["日","날","일"],["月","달","월"],["火","불","화"],["水","물","수"],["木","나무","목"],["金","쇠","금"],["土","흙","토"],["山","메","산"],["大","큰","대"],["小","작을","소"],["父","아비","부"],["母","어미","모"],["兄","형","형"],["弟","아우","제"],["人","사람","인"],["東","동녘","동"],["西","서녘","서"],["南","남녘","남"],["北","북녘","북"],["中","가운데","중"],["學","배울","학"],["校","학교","교"],["敎","가르칠","교"],["室","집","실"],["門","문","문"],["先","먼저","선"],["生","날","생"],["女","계집","녀"],["王","임금","왕"],["民","백성","민"],["韓","한국","한"],["國","나라","국"],["軍","군사","군"],["外","바깥","외"],["年","해","년"],["長","긴","장"],["白","흰","백"],["靑","푸를","청"],["寸","마디","촌"],["萬","일만","만"]].map((a,i)=>({c:a[0],hun:a[1],eum:a[2],cnt:i<10?NUM[i]:''}));
+const ZN=['첫째','둘째','셋째','넷째','다섯째','여섯째','일곱째','여덟째','아홉째','열째'];
+const READY=2;
+const ZONES=ZN.map((n,z)=>({name:n+' 골목',chars:[0,1,2,3,4].map(k=>z*5+k),pay:10,ready:z<READY}));
+const KEY='hanja-stone-v2', INK='#1B2422', HEARTS=3, REV_N=5, REV_PAY=5;
 const $=id=>document.getElementById(id);
 const strokes=i=>DATA[CH[i].c].strokes.length;
 const eul=w=>((w.charCodeAt(w.length-1)-0xAC00)%28)?'을':'를';
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 
-let save={talents:0,cleared:[false,false,false,false],sound:true};
+let save={talents:0,cleared:[],weak:{},last:{},revDay:'',sound:true};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.cleared))save=Object.assign(save,s)}catch(e){}
+if(!save.weak||typeof save.weak!=='object')save.weak={};
+if(!save.last||typeof save.last!=='object')save.last={};
 let saveOk=true;
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){saveOk=false}};
 
@@ -238,7 +248,7 @@ function tone(f,d,type,g,when){
   }catch(e){}
 }
 const sfx={
-  tick:n=>tone(520+n*70,.12,'triangle',.16),
+  tick:n=>tone(520+Math.min(n,12)*60,.12,'triangle',.16),
   miss:()=>tone(150,.25,'sawtooth',.1),
   hit:big=>{tone(big?70:95,big?.3:.16,'square',.2)},
   ouch:()=>{tone(220,.12,'sawtooth',.12);tone(140,.25,'sawtooth',.12,.1)},
@@ -251,25 +261,47 @@ const sfx={
 /* 화면 바꾸기 */
 function view(name){['home','play','result'].forEach(v=>$(v).hidden=v!==name)}
 function renderTop(){$('tal').textContent='달란트 '+save.talents;$('snd').textContent=save.sound?'소리 끄기':'소리 켜기'}
-const learned=i=>ZONES.slice(0,3).some((z,zi)=>save.cleared[zi]&&z.chars.includes(i));
-const unlocked=z=>z===0||save.cleared[z-1];
+const unlocked=z=>ZONES[z].ready&&(z===0||!!save.cleared[z-1]);
+const learnedList=()=>{const a=[];ZONES.forEach((z,zi)=>{if(save.cleared[zi])a.push(...z.chars)});return a};
+const nextZone=()=>{for(let z=0;z<ZONES.length;z++)if(!save.cleared[z])return z;return -1};
+const zchars=z=>ZONES[z].chars.map(i=>CH[i].c).join('');
+function reviewPick(){
+  const L=shuffle(learnedList());
+  L.sort((a,b)=>{
+    const wa=save.weak[CH[a].c]?0:1,wb=save.weak[CH[b].c]?0:1;
+    if(wa!==wb)return wa-wb;
+    return (save.last[CH[a].c]||0)-(save.last[CH[b].c]||0);
+  });
+  return shuffle(L.slice(0,REV_N));
+}
 
 function renderHome(){
   renderTop();
+  const L=learnedList(),nz=nextZone();
+  const pre=$('dPre'),rev=$('dRev');
+  if(nz<0){pre.disabled=true;$('dPreC').textContent='';$('dPreN').textContent='골목을 다 깼어!'}
+  else if(!ZONES[nz].ready){pre.disabled=true;$('dPreC').textContent='';$('dPreN').textContent='다음 골목은 아직 만드는 중이야.'}
+  else{pre.disabled=false;$('dPreC').textContent=zchars(nz);$('dPreN').textContent=ZONES[nz].name+'에서 따라 쓰고 골리앗과 싸워'}
+  if(!L.length){rev.disabled=true;$('dRevC').textContent='';$('dRevN').textContent='골목을 하나 깨면 열려.'}
+  else{
+    rev.disabled=false;
+    const wk=L.filter(i=>save.weak[CH[i].c]).length;
+    $('dRevC').textContent='';
+    $('dRevN').innerHTML='오늘 복습할 글자 '+Math.min(REV_N,L.length)+'개'+(wk?'<br>헷갈린 글자 '+wk+'개가 먼저 나와':'')+'<br>'+(save.revDay===today()?'달란트는 오늘 벌써 받았어':'이기면 달란트 '+REV_PAY+'개');
+  }
   const road=$('road');road.innerHTML='';
-  const nextZ=save.cleared.indexOf(false);
   ZONES.forEach((z,zi)=>{
     const b=document.createElement('button');b.type='button';
-    b.className='zone'+(z.boss?' boss':'')+(save.cleared[zi]?' done':zi===nextZ?' next':'');
-    const st=save.cleared[zi]?'물리쳤어! 다시 싸우기':unlocked(zi)?'도전!':'앞 골목을 먼저 깨야 해';
-    b.innerHTML='<span class="zc">'+(z.boss?'一 ~ 十':z.chars.map(i=>CH[i].c).join(''))+'</span><span class="zn">'+z.name+'</span><span class="zs">'+st+'</span>';
+    b.className='zone'+(save.cleared[zi]?' done':zi===nz&&z.ready?' next':'');
+    const st=save.cleared[zi]?'물리쳤어! 다시 싸우기':!z.ready?'만드는 중이야':unlocked(zi)?'도전!':'앞 골목을 먼저 깨야 해';
+    b.innerHTML='<span class="zc">'+zchars(zi)+'</span><span class="zn">'+z.name+'</span><span class="zs">'+st+'</span>';
     if(!unlocked(zi))b.disabled=true;
     b.addEventListener('click',()=>startZone(zi));
     road.appendChild(b);
   });
-  const cards=$('cards');cards.innerHTML='';let n=0;
+  const cards=$('cards');cards.innerHTML='';
   CH.forEach((ch,i)=>{
-    const got=learned(i);if(got)n++;
+    const got=L.includes(i);
     const b=document.createElement('button');b.type='button';b.className='cardb';
     b.innerHTML='<span class="h">'+(got?ch.c:'?')+'</span><span class="k">'+(got?ch.hun+' '+ch.eum:'아직 없어')+'</span>';
     if(!got)b.disabled=true;
@@ -277,9 +309,11 @@ function renderHome(){
     cards.appendChild(b);
   });
   $('nosave').hidden=saveOk;
-  $('cardt').textContent='한자 카드 10장 중 '+n+'장 모았어';
+  $('cardt').textContent='한자 카드 '+CH.length+'장 중 '+L.length+'장 모았어';
   view('home');
 }
+$('dPre').addEventListener('click',()=>{const z=nextZone();if(z>=0&&unlocked(z))startLearn(z)});
+$('dRev').addEventListener('click',()=>{if(learnedList().length)startReview()});
 
 /* 쓰기 칸: 펜·손가락 입력을 직접 받아 판정기에 넘긴다 */
 const wrap=$('wrap'),ink=$('ink'),target=$('target'),ictx=ink.getContext('2d');
@@ -360,13 +394,17 @@ function startQuiz(o){
 function stopAll(){run++;quizOn=false;active=null;if(writer){try{writer.cancelQuiz()}catch(e){}}clearInk();$('pop').innerHTML=''}
 window.addEventListener('resize',()=>{if(!$('play').hidden&&writer){const s=Math.floor(wrap.clientWidth);try{writer.updateDimensions({width:s,height:s,padding:Math.round(s*.09)})}catch(e){}sizeInk()}});
 
-/* 배우기: 따라 쓰기 → 첫 획만 → 혼자 쓰기 */
+/* 예습(새 골목): 따라 쓰기 → 첫 획만 → 혼자 쓰기 → 골리앗 */
 let mode='',zone=0,steps=[],si=0,after=null;
 const SUB={trace:'흐린 글씨를 따라 써 봐.',hint:'첫 획만 알려 줄게. 나머지는 네가 써 봐.',solo:'이번에는 혼자 써 봐.'};
 
 function startZone(z){
+  if(!unlocked(z))return;
   zone=z;
-  if(ZONES[z].boss||save.cleared[z]){startBoss();return}
+  if(save.cleared[z])startBoss();else startLearn(z);
+}
+function startLearn(z){
+  zone=z;
   steps=[];ZONES[z].chars.forEach(i=>['trace','hint','solo'].forEach(t=>steps.push({i,t})));
   si=0;mode='learn';after=startBoss;
   $('scene').hidden=true;$('again').hidden=false;view('play');learnStep();
@@ -398,7 +436,7 @@ function learnStep(){
         if(my!==run)return;
         sfx.done();
         let wait=1000;
-        if(st.t==='solo'){popStones(st.i,my);wait=1500+(st.i+1)*110}
+        if(st.t==='solo'&&ch.cnt){popStones(st.i,my);wait=1500+(st.i+1)*110}
         setTimeout(()=>{if(my!==run)return;si++;if(si<steps.length)learnStep();else after()},wait);
       }});
   };
@@ -419,14 +457,11 @@ function popStones(i,my){
 $('again').addEventListener('click',()=>{if(mode==='learn'){const st=steps[si];stopAll();steps[si]={i:st.i,t:'trace'};learnStep()}});
 $('back').addEventListener('click',()=>{stopAll();renderHome()});
 
-/* 보스전: 획 하나 = 물맷돌 하나 */
-let prompts=[],pi=0,hp=0,hpMax=0,hearts=HEARTS;
+/* 싸움(골목 보스·오늘의 복습): 획 하나 = 물맷돌 하나 */
+let fightKind='zone',prompts=[],pi=0,hp=0,hpMax=0,hearts=HEARTS;
 function buildPrompts(z){
-  const zc=ZONES[z].chars;
-  if(ZONES[z].boss)return shuffle(zc);
-  if(z===0)return shuffle(zc).concat(shuffle(zc));
   const before=[];for(let k=0;k<z;k++)before.push(...ZONES[k].chars);
-  return shuffle(zc.concat(shuffle(before).slice(0,2)));
+  return shuffle(ZONES[z].chars.concat(shuffle(before).slice(0,2)));
 }
 function renderHud(){
   let h='';for(let k=0;k<HEARTS;k++)h+='<span class="'+(k<hearts?'':'off')+'">♥</span>';
@@ -434,15 +469,17 @@ function renderHud(){
   $('hp').style.width=Math.max(0,hp/hpMax*100)+'%';
   $('hpn').textContent='골리앗 힘 '+Math.max(0,hp);
 }
-function startBoss(){
-  mode='boss';prompts=buildPrompts(zone);pi=0;
+function startBoss(){startFight('zone',buildPrompts(zone))}
+function startReview(){const p=reviewPick();if(p.length)startFight('review',p)}
+function startFight(kind,list){
+  mode='boss';fightKind=kind;prompts=list;pi=0;
   hpMax=prompts.reduce((a,i)=>a+strokes(i),0);hp=hpMax;hearts=HEARTS;
   $('scene').hidden=false;$('again').hidden=true;$('dots').innerHTML='';$('pop').innerHTML='';
   $('goliath').classList.remove('fall','hit');$('david').classList.remove('hurt');
   view('play');renderHud();bossPrompt();
 }
 function bossPrompt(){
-  const ch=CH[prompts[pi]],my=++run;
+  const ch=CH[prompts[pi]],my=++run;let missed=false;
   $('say').textContent='“'+ch.hun+' '+ch.eum+'”'+eul(ch.eum)+' 써서 물맷돌을 던져!';
   $('sub').textContent='획을 바르게 쓰면 물맷돌이 날아가.';
   makeWriter(ch.c,false);
@@ -451,11 +488,14 @@ function bossPrompt(){
     onMiss:d=>{
       if(my!==run)return;
       if(d.mistakesOnStroke!==1){sfx.miss();return}
+      if(!missed){missed=true;save.weak[ch.c]=1;persist()}
       hearts--;spearAttack();
       if(hearts<=0){stopAll();const r=run;setTimeout(()=>{if(r===run)showResult(false)},900)}
     },
     onDone:()=>{
       if(my!==run)return;
+      if(!missed)delete save.weak[ch.c];
+      save.last[ch.c]=Date.now();persist();
       pi++;
       if(pi>=prompts.length){const r=++run;setTimeout(()=>{if(r===run){$('goliath').classList.add('fall');sfx.win()}},350);setTimeout(()=>{if(r===run)showResult(true)},1700)}
       else setTimeout(()=>{if(my===run)bossPrompt()},950);
@@ -479,24 +519,35 @@ function spearAttack(){
 /* 결과 */
 function showResult(won){
   stopAll();
-  const z=ZONES[zone],row=$('rrow');row.innerHTML='';
+  const row=$('rrow');row.innerHTML='';
   const btn=(label,fn,pri)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(pri)b.className='pri';b.addEventListener('click',fn);row.appendChild(b)};
-  if(won){
+  const review=fightKind==='review',z=ZONES[zone];
+  if(won&&review){
+    const first=save.revDay!==today();
+    if(first){save.revDay=today();save.talents+=REV_PAY;persist()}
+    renderTop();
+    const wk=learnedList().filter(i=>save.weak[CH[i].c]).map(i=>CH[i].c);
+    $('rbig').textContent='오늘 복습 끝!';
+    $('rgot').hidden=!first;$('rgot').textContent='달란트 '+REV_PAY+'개 받았어!';
+    $('rsub').textContent=wk.length?wk.join(', ')+' — 이 글자는 아직 헷갈려. 다음 복습 때 먼저 나와.':'헷갈리는 글자가 하나도 없어.';
+    btn('마을 지도로',renderHome,true);btn('한 번 더',startReview);
+  }else if(won){
     const first=!save.cleared[zone];
     if(first){save.cleared[zone]=true;save.talents+=z.pay;persist()}
     renderTop();
-    $('rbig').textContent=z.boss?'대장 골리앗을 물리쳤어!':'골리앗이 쓰러졌어!';
+    const nx=zone+1<ZONES.length&&ZONES[zone+1].ready;
+    $('rbig').textContent='골리앗이 쓰러졌어!';
     $('rgot').hidden=!first;$('rgot').textContent='달란트 '+z.pay+'개 받았어!';
-    $('rsub').textContent=z.boss?'一부터 十까지 모두 바르게 썼어.':first?'새 한자 카드를 얻었어. 다음 골목도 열렸어.':'이미 깬 골목이라 이번엔 달란트를 못 받아.';
-    if(!z.boss&&first)btn('다음 골목으로',()=>startZone(zone+1),true);
-    btn('마을 지도로',renderHome,z.boss||!first);
+    $('rsub').textContent=first?'새 한자 카드를 얻었어.'+(nx?' 다음 골목도 열렸어.':''):'이미 깬 골목이라 이번엔 달란트를 못 받아.';
+    if(first&&nx)btn('다음 골목으로',()=>startLearn(zone+1),true);
+    btn('마을 지도로',renderHome,!(first&&nx));
   }else{
     sfx.lose();
     $('rbig').textContent='앗, 하트가 다 없어졌어.';
     $('rgot').hidden=true;
     $('rsub').textContent='괜찮아. 쓰는 차례를 다시 보고 오면 이길 수 있어.';
-    btn('다시 싸우기',startBoss,true);
-    if(!z.boss)btn('연습부터 다시',()=>{const c=save.cleared[zone];save.cleared[zone]=false;startZone(zone);save.cleared[zone]=c});
+    btn('다시 싸우기',review?startReview:startBoss,true);
+    if(!review)btn('연습부터 다시',()=>startLearn(zone));
     btn('마을 지도로',renderHome);
   }
   view('result');

@@ -51,6 +51,9 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false); // 효과음·음악
         s.setTextZoom(100);
+        s.setSupportZoom(false);          // 배율 고정(2026-11-30)
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView v, String url) {
                 loaded = true;
@@ -68,7 +71,9 @@ public class MainActivity extends Activity {
     // 게임 앞에 문서 틀을 붙인다(게임 글자는 그대로)
     private String page() {
         return "<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\">"
-                + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">"
+                + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover\">"
+                // 배율 고정: 두 손가락 벌리기·두 번 두드리기로 화면이 커지거나 작아지지 않게(2026-11-30)
+                + "<style>html{touch-action:pan-x pan-y}</style>"
                 + asset("game.html");
     }
 
