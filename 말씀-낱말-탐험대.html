@@ -177,7 +177,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .hop i.goal{background:#F3C9A0}#gol.hop{display:grid}
 /* 8·9·10월드(2026-11-30): 줄다리기 · 팽이치기 · 닭싸움 보스 */
 .arena.rope{background:linear-gradient(#FBEFD9,#EBD7B0)}.arena.rope .stone{display:none}
-.arena.top{background:linear-gradient(#E8EEF9,#D3DDF0)}.arena.top .stone{display:none}
+.arena.spin{background:linear-gradient(#E8EEF9,#D3DDF0)}.arena.spin .stone{display:none}
 .arena.hen{background:linear-gradient(#F5EFE0,#E6DAC0)}.arena.hen .stone{display:none}
 .pals i.off{opacity:.45;border-style:dashed}
 .arena .foeatk{position:absolute;right:60px;bottom:64px;font-size:34px;opacity:0;z-index:3;pointer-events:none}
@@ -1515,7 +1515,7 @@ function examLine(){const P=PARTS[partI],hr=rescueOf(partI),who=hr>=0?LEVELS0[hr
   return ex?`🎓 ${P.world}월드 클리어! 시험 ${ex.best}/${EXAM_N}개${nx} <button class="btn ghost sm" id="toExam">${RESCUE[hr]?"작전 다시 하기":"시험 다시 보기"}</button>`
    :op&&RESCUE[hr]?`⚔️ ${P.world}월드 보스: ${RESCUE[hr].t}이 열렸어요! ${RESCUE[hr].goal} <button class="btn sm" id="toExam">작전 시작</button>`
    :op?`📝 ${P.world}월드 시험이 열렸어요! ${EXAM_N}문제 중 ${EXAM_PASS}개를 맞히면 통과${who?` · ${who} 구출!`:""} <button class="btn sm" id="toExam">시험 보기</button>`
-   :`🔒 10단계를 모두 클리어하면 ${P.world}월드 시험이 열려요${who?` (통과하면 ${who} 구출)`:""} (지금 ${done}/${LEVELS.length}단계)`}
+   :`🔒 10단계를 모두 클리어하면 ${P.world}월드 시험이 열려요${who?(hr===8?" (통과하면 열두 바구니 작전)":` (통과하면 ${who} 구출)`):""} (지금 ${done}/${LEVELS.length}단계)`}
 /* 시험 문제 고르기: 단계마다 2문제(모자라면 남는 문제로 채움), 섞어서 20문제 */
 function startExam(){
   stopTimer();mapView=null;const P=PARTS[partI];
@@ -1687,7 +1687,7 @@ function wordAsk(box,w,useTiles,done){
 
 /* 보스 설정: 숫자 = 인물 이야기 판 보스, "z0" = 책 파트 구역 보스 */
 /* 마지막 보스 꼴(2026-11-22): 화마다 책의 게임. 틀리면 상대가 날아와 친다(아들: 공격받기를 꼭) */
-const FINAL_TH={"알까기":"alk","윷놀이":"yut","짝짓기":"pair","다트":"dart","종이비행기":"plane","자루 뛰기":"sack","줄다리기":"rope","팽이치기":"top","닭싸움":"hen"};
+const FINAL_TH={"알까기":"alk","윷놀이":"yut","짝짓기":"pair","다트":"dart","종이비행기":"plane","자루 뛰기":"sack","줄다리기":"rope","팽이치기":"spin","닭싸움":"hen"};
 const BTH={gol:{hpL:"골리앗",bang:"💥 쿵! 골리앗의 공격!",bad:"골리앗의 공격! 다윗이 맞았어요",win:"골리앗을 무찔렀어요!",lose:"골리앗이 아직 버티고 있어요"},
   alk:{hpL:"남은 검은 돌",bang:"💥 딱! 맞았다!",bad:"검은 돌에 맞아 내 흰 돌이 튕겨 나갔어요!",win:"검은 돌을 다 쳐냈어요!",lose:"검은 돌이 아직 남아 있어요"},
   yut:{hpL:"남은 칸",bang:"💥 앗! 내 말이 잡혔다!",bad:"상대 말이 와서 내 말을 잡았어요!",win:"내 말이 먼저 도착했어요!",lose:"상대 말이 먼저 도착했어요",atk:"⚫",ok:()=>["도","개","걸","윷","모"][Math.floor(Math.random()*5)]+"! 내 말이 앞으로 가요"},
@@ -1696,7 +1696,7 @@ const BTH={gol:{hpL:"골리앗",bang:"💥 쿵! 골리앗의 공격!",bad:"골�
   plane:{hpL:"더 넘길 비행기",bang:"💥 휙! 센 바람이 불었다!",bad:"센 바람이 불어 내 종이비행기가 선 앞에 떨어졌어요!",win:"종이비행기가 모두 선을 넘었어요!",lose:"종이비행기가 아직 선을 다 못 넘었어요",atk:"💨",ok:()=>"종이비행기가 선을 넘었어요!"},
   sack:{hpL:"남은 칸",bang:"💥 꽈당! 자루에 발이 걸렸다!",bad:"자루에 발이 걸려 넘어졌어요!",win:"자루 뛰기 결승선에 도착했어요!",lose:"자꾸 넘어져서 결승선까지 못 갔어요",atk:"💫",ok:()=>"폴짝! 한 칸 앞으로 뛰었어요"},
   rope:{hpL:"남은 칸",bang:"💥 영차! 상대 팀이 줄을 확 당겼다!",bad:"상대 팀이 줄을 당겨 다윗이 끌려갔어요!",win:"줄다리기에서 이겼어요!",lose:"상대 팀이 줄을 더 많이 당겼어요",atk:"💪",ok:()=>"영차! 줄을 한 칸 당겼어요"},
-  top:{hpL:"남은 팽이",bang:"💥 탁! 상대 팽이가 내 팽이에 부딪쳤다!",bad:"상대 팽이가 날아와 내 팽이를 쓰러뜨렸어요!",win:"상대 팽이를 모두 쓰러뜨렸어요!",lose:"상대 팽이가 아직 돌고 있어요",atk:"🌀",ok:()=>"내 팽이가 상대 팽이를 쳐 냈어요!"},
+  spin:{hpL:"남은 팽이",bang:"💥 탁! 상대 팽이가 내 팽이에 부딪쳤다!",bad:"상대 팽이가 날아와 내 팽이를 쓰러뜨렸어요!",win:"상대 팽이를 모두 쓰러뜨렸어요!",lose:"상대 팽이가 아직 돌고 있어요",atk:"🌀",ok:()=>"내 팽이가 상대 팽이를 쳐 냈어요!"},
   hen:{hpL:"남은 상대",bang:"💥 쿵! 상대가 무릎으로 다윗을 밀었다!",bad:"상대가 밀어서 다윗이 휘청했어요!",win:"닭싸움에서 이겼어요!",lose:"상대가 아직 버티고 있어요",atk:"🦵",ok:()=>"영차! 상대를 밀어냈어요"}};
 function bossCfg(id){
   if(typeof id==="string"){const z=+id.slice(1),st=zoneStages(z),fin=isFinal(z);
@@ -1710,7 +1710,7 @@ function bossCfg(id){
 function bossFight(id){
   stopTimer();const C=bossCfg(id);mapView=C.back;
   if(C.pool.length<2){toast("이 구역 낱말이 모자라요");return}
-  const B={hp:C.hp,hearts:3,n:0,over:false,bought:0},alk=C.theme==="alk",th=C.theme,T=BTH[th],nw=th==="yut"||th==="pair"||th==="dart"||th==="plane"||th==="sack"||th==="rope"||th==="top"||th==="hen";
+  const B={hp:C.hp,hearts:3,n:0,over:false,bought:0},alk=C.theme==="alk",th=C.theme,T=BTH[th],nw=th==="yut"||th==="pair"||th==="dart"||th==="plane"||th==="sack"||th==="rope"||th==="spin"||th==="hen";
   const hh=()=>alk?`<div class="board mine hearts" id="bHearts">${Array.from({length:3},(_,k)=>`<i class="wk ${k<B.hearts?"":"gone"}"></i>`).join("")}</div>`
     :`<span class="hearts ${th==="dart"||th==="plane"?"bal":""}" id="bHearts">${Array.from({length:3},(_,k)=>`<span class="${k<B.hearts?"":"lost"}">${th==="dart"?"🎈":th==="plane"?"✈️":"♥"}</span>`).join("")}</span>`;
   /* 달란트로 하트 사기(2026-11-16 룡): 하트가 3개보다 적을 때만, 한 보스전에 HEART_BUYS번까지 */
@@ -1718,7 +1718,7 @@ function bossFight(id){
   const foe=()=>th==="yut"?`<div class="yut" id="gol">${Array.from({length:C.hp+1},(_,k)=>`<i class="${k===C.hp?"goal":""}">${k===C.hp-B.hp?"🐎":k===C.hp?"🏁":""}</i>`).join("")}</div>`
     :th==="sack"?`<div class="hop" id="gol">${Array.from({length:C.hp+1},(_,k)=>`<i class="${k===C.hp?"goal":""}">${k===C.hp-B.hp?"🦘":k===C.hp?"🏁":""}</i>`).join("")}</div>`
     :th==="rope"?`<div class="hop" id="gol">${Array.from({length:C.hp+1},(_,k)=>`<i class="${k===C.hp?"goal":""}">${k===C.hp-B.hp?"🚩":k===C.hp?"🏁":""}</i>`).join("")}</div>`
-    :th==="top"||th==="hen"?`<div class="pals" id="gol">${Array.from({length:C.hp},(_,k)=>`<i class="${k<B.hp?"on":"off"}">${k<B.hp?(th==="top"?"🌀":"🧒"):"💨"}</i>`).join("")}</div>`
+    :th==="spin"||th==="hen"?`<div class="pals" id="gol">${Array.from({length:C.hp},(_,k)=>`<i class="${k<B.hp?"on":"off"}">${k<B.hp?(th==="spin"?"🌀":"🧒"):"💨"}</i>`).join("")}</div>`
     :th==="pair"?`<div class="pals" id="gol">${Array.from({length:C.hp},(_,k)=>`<i class="${k<C.hp-B.hp?"on":""}">${k<C.hp-B.hp?"🧒":""}</i>`).join("")}</div>`
     :th==="dart"?`<span class="dartb" id="gol">🎯</span>`:th==="plane"?`<div class="pals" id="gol">${Array.from({length:C.hp},(_,k)=>`<i class="${k<C.hp-B.hp?"on":""}">${k<C.hp-B.hp?"✈️":""}</i>`).join("")}</div>`:alk?`<div class="board" id="gol">${Array.from({length:C.hp},(_,k)=>`<i class="bk ${k<B.hp?"":"gone"}"></i>`).join("")}</div>`:`<span id="gol">${GOLIATH(104)}</span>`;
   const render=()=>{
