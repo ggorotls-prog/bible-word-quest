@@ -53,6 +53,9 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
 .cardb .h{font-family:var(--f-hanja);font-size:30px;line-height:1.2}
 .cardb .k{font-family:var(--f-body);font-size:13px;color:var(--soft);white-space:nowrap}
 .cardb[disabled]{opacity:.4;border-style:dashed;cursor:not-allowed}
+.cardb.on{background:#DDEFE7;border-color:var(--jade)}
+.cardb.on .k{color:var(--jade-d)}
+.brand{cursor:default;-webkit-touch-callout:none;touch-action:none}
 .note{font-size:14px;color:var(--soft);margin:0}
 
 /* 싸움터 */
@@ -133,6 +136,7 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
       <h2 id="cardt">모은 한자 카드</h2>
       <div class="cards" id="cards"></div>
       <p class="note">모은 카드를 누르면 그 글자를 다시 써 볼 수 있어.</p>
+      <p class="note">어른은 맨 위 「한자 물맷돌」을 길게 누르세요. 학원에서 배운 글자를 고를 수 있어요.</p>
       <p class="note" id="nosave" hidden>이 기기에서는 기록이 저장되지 않아. 게임을 닫으면 처음부터 다시 해야 해.</p>
     </div>
   </section>
@@ -202,6 +206,15 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
     </div>
   </section>
 
+  <section id="grown" hidden>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <h2>어른 칸: 학원에서 배운 글자</h2>
+      <p class="note">학원에서 배운 글자를 눌러 표시해 주세요. 표시한 글자만 복습과 골리앗 싸움에 나와요. 다시 누르면 표시가 풀려요.</p>
+      <div class="cards" id="gcards"></div>
+      <div class="row"><button class="pri" id="gdone" type="button">다 골랐어요</button></div>
+    </div>
+  </section>
+
   <section id="result" hidden>
     <div class="res">
       <p class="big" id="rbig"></p>
@@ -231,6 +244,14 @@ let save={talents:0,cleared:[],weak:{},last:{},revDay:'',sound:true};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.cleared))save=Object.assign(save,s)}catch(e){}
 if(!save.weak||typeof save.weak!=='object')save.weak={};
 if(!save.last||typeof save.last!=='object')save.last={};
+/* 학원에서 배운 글자(어른이 표시). 처음에는 2026-11-30 학원에서 배운 一~五 */
+if(!Array.isArray(save.learned))save.learned=[0,1,2,3,4];
+save.learned=save.learned.filter(i=>Number.isInteger(i)&&i>=0&&i<CH.length);
+const isLearned=i=>save.learned.includes(i);
+const hasData=i=>!!DATA[CH[i].c];
+const zoneLearned=z=>ZONES[z].ready&&ZONES[z].chars.every(i=>isLearned(i)&&hasData(i));
+const syncCleared=()=>{save.cleared=ZONES.map((z,zi)=>!!save.cleared[zi]&&zoneLearned(zi))};
+syncCleared();
 let saveOk=true;
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){saveOk=false}};
 
@@ -259,11 +280,12 @@ const sfx={
 };
 
 /* 화면 바꾸기 */
-function view(name){['home','play','result'].forEach(v=>$(v).hidden=v!==name)}
+function view(name){['home','play','result','grown'].forEach(v=>$(v).hidden=v!==name)}
 function renderTop(){$('tal').textContent='달란트 '+save.talents;$('snd').textContent=save.sound?'소리 끄기':'소리 켜기'}
-const unlocked=z=>ZONES[z].ready&&(z===0||!!save.cleared[z-1]);
-const learnedList=()=>{const a=[];ZONES.forEach((z,zi)=>{if(save.cleared[zi])a.push(...z.chars)});return a};
-const nextZone=()=>{for(let z=0;z<ZONES.length;z++)if(!save.cleared[z])return z;return -1};
+const unlocked=z=>zoneLearned(z);
+const learnedList=()=>CH.map((c,i)=>i).filter(i=>isLearned(i)&&hasData(i));
+/* 예습: 아직 안 배운 글자 중 앞에서부터 5자. 학원에서 배워 표시해야 다음 글자로 넘어간다. */
+const preList=()=>CH.map((c,i)=>i).filter(i=>!isLearned(i)&&hasData(i)).slice(0,5);
 const zchars=z=>ZONES[z].chars.map(i=>CH[i].c).join('');
 function reviewPick(){
   const L=shuffle(learnedList());
@@ -276,13 +298,12 @@ function reviewPick(){
 }
 
 function renderHome(){
-  renderTop();
-  const L=learnedList(),nz=nextZone();
+  syncCleared();renderTop();
+  const L=learnedList(),P=preList();
   const pre=$('dPre'),rev=$('dRev');
-  if(nz<0){pre.disabled=true;$('dPreC').textContent='';$('dPreN').textContent='골목을 다 깼어!'}
-  else if(!ZONES[nz].ready){pre.disabled=true;$('dPreC').textContent='';$('dPreN').textContent='다음 골목은 아직 만드는 중이야.'}
-  else{pre.disabled=false;$('dPreC').textContent=zchars(nz);$('dPreN').textContent=ZONES[nz].name+'에서 따라 쓰고 골리앗과 싸워'}
-  if(!L.length){rev.disabled=true;$('dRevC').textContent='';$('dRevN').textContent='골목을 하나 깨면 열려.'}
+  if(!P.length){pre.disabled=true;$('dPreC').textContent='';$('dPreN').textContent=save.learned.length>=CH.length?'8급 한자를 다 배웠어!':'다음 글자는 아직 준비 중이야.'}
+  else{pre.disabled=false;$('dPreC').textContent=P.map(i=>CH[i].c).join('');$('dPreN').textContent='학원에서 곧 배울 글자야. 보고 따라 써 봐.'}
+  if(!L.length){rev.disabled=true;$('dRevC').textContent='';$('dRevN').textContent='학원에서 글자를 배우고 오면 열려.'}
   else{
     rev.disabled=false;
     const wk=L.filter(i=>save.weak[CH[i].c]).length;
@@ -292,8 +313,8 @@ function renderHome(){
   const road=$('road');road.innerHTML='';
   ZONES.forEach((z,zi)=>{
     const b=document.createElement('button');b.type='button';
-    b.className='zone'+(save.cleared[zi]?' done':zi===nz&&z.ready?' next':'');
-    const st=save.cleared[zi]?'물리쳤어! 다시 싸우기':!z.ready?'만드는 중이야':unlocked(zi)?'도전!':'앞 골목을 먼저 깨야 해';
+    b.className='zone'+(save.cleared[zi]?' done':unlocked(zi)?' next':'');
+    const st=save.cleared[zi]?'물리쳤어! 다시 싸우기':!z.ready?'만드는 중이야':unlocked(zi)?'도전!':'학원에서 배우면 열려';
     b.innerHTML='<span class="zc">'+zchars(zi)+'</span><span class="zn">'+z.name+'</span><span class="zs">'+st+'</span>';
     if(!unlocked(zi))b.disabled=true;
     b.addEventListener('click',()=>startZone(zi));
@@ -312,7 +333,33 @@ function renderHome(){
   $('cardt').textContent='한자 카드 '+CH.length+'장 중 '+L.length+'장 모았어';
   view('home');
 }
-$('dPre').addEventListener('click',()=>{const z=nextZone();if(z>=0&&unlocked(z))startLearn(z)});
+$('dPre').addEventListener('click',()=>{const P=preList();if(P.length)startPreview(P)});
+
+/* 어른 칸: 제목을 길게 누르면 열린다 */
+let lpTimer=0;
+const brand=document.querySelector('.brand');
+brand.addEventListener('pointerdown',()=>{if($('home').hidden||!window.HanziWriter)return;clearTimeout(lpTimer);lpTimer=setTimeout(openGrown,1200)});
+['pointerup','pointerleave','pointercancel'].forEach(t=>brand.addEventListener(t,()=>clearTimeout(lpTimer)));
+brand.addEventListener('contextmenu',e=>e.preventDefault());
+function openGrown(){
+  const g=$('gcards');g.innerHTML='';
+  CH.forEach((ch,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='cardb'+(isLearned(i)?' on':'');
+    const ok=hasData(i);
+    b.innerHTML='<span class="h">'+ch.c+'</span><span class="k">'+(!ok?'준비 중':isLearned(i)?'배운 글자':ch.hun+' '+ch.eum)+'</span>';
+    if(!ok)b.disabled=true;
+    b.addEventListener('click',()=>{
+      if(isLearned(i))save.learned=save.learned.filter(k=>k!==i);else save.learned.push(i);
+      save.learned.sort((a,b)=>a-b);syncCleared();persist();
+      b.classList.toggle('on',isLearned(i));b.querySelector('.k').textContent=isLearned(i)?'배운 글자':ch.hun+' '+ch.eum;
+    });
+    g.appendChild(b);
+  });
+  view('grown');
+}
+$('gdone').addEventListener('click',()=>{
+  persist();renderHome();
+});
 $('dRev').addEventListener('click',()=>{if(learnedList().length)startReview()});
 
 /* 쓰기 칸: 펜·손가락 입력을 직접 받아 판정기에 넘긴다 */
@@ -394,18 +441,24 @@ function startQuiz(o){
 function stopAll(){run++;quizOn=false;active=null;if(writer){try{writer.cancelQuiz()}catch(e){}}clearInk();$('pop').innerHTML=''}
 window.addEventListener('resize',()=>{if(!$('play').hidden&&writer){const s=Math.floor(wrap.clientWidth);try{writer.updateDimensions({width:s,height:s,padding:Math.round(s*.09)})}catch(e){}sizeInk()}});
 
-/* 예습(새 골목): 따라 쓰기 → 첫 획만 → 혼자 쓰기 → 골리앗 */
+/* 쓰기 연습: 예습(따라 쓰기만) · 진 뒤 연습(따라 쓰기 → 혼자 쓰기) · 카드 연습 */
 let mode='',zone=0,steps=[],si=0,after=null;
-const SUB={trace:'흐린 글씨를 따라 써 봐.',hint:'첫 획만 알려 줄게. 나머지는 네가 써 봐.',solo:'이번에는 혼자 써 봐.'};
+const SUB={trace:'흐린 글씨를 따라 써 봐.',solo:'이번에는 혼자 써 봐.'};
 
 function startZone(z){
   if(!unlocked(z))return;
-  zone=z;
-  if(save.cleared[z])startBoss();else startLearn(z);
+  zone=z;startBoss();
 }
+/* 예습: 시범 → 따라 쓰기만. 골리앗·달란트 없음 */
+function startPreview(list){
+  steps=list.map(i=>({i,t:'trace'}));
+  si=0;mode='learn';after=()=>showPreDone(list);
+  $('scene').hidden=true;$('again').hidden=false;view('play');learnStep();
+}
+/* 골리앗에게 진 뒤 연습: 따라 쓰기 → 혼자 쓰기 */
 function startLearn(z){
   zone=z;
-  steps=[];ZONES[z].chars.forEach(i=>['trace','hint','solo'].forEach(t=>steps.push({i,t})));
+  steps=[];ZONES[z].chars.forEach(i=>['trace','solo'].forEach(t=>steps.push({i,t})));
   si=0;mode='learn';after=startBoss;
   $('scene').hidden=true;$('again').hidden=false;view('play');learnStep();
 }
@@ -428,7 +481,6 @@ function learnStep(){
   const begin=()=>{
     if(my!==run)return;
     $('sub').textContent=SUB[st.t];
-    if(st.t==='hint')setTimeout(()=>{if(my===run&&quizOn&&writer.highlightStroke){try{writer.highlightStroke(0)}catch(e){}}},400);
     startQuiz({hintAfter:st.t==='solo'?2:1,
       onStroke:d=>sfx.tick(d.strokeNum),
       onMiss:()=>sfx.miss(),
@@ -460,8 +512,8 @@ $('back').addEventListener('click',()=>{stopAll();renderHome()});
 /* 싸움(골목 보스·오늘의 복습): 획 하나 = 물맷돌 하나 */
 let fightKind='zone',prompts=[],pi=0,hp=0,hpMax=0,hearts=HEARTS;
 function buildPrompts(z){
-  const before=[];for(let k=0;k<z;k++)before.push(...ZONES[k].chars);
-  return shuffle(ZONES[z].chars.concat(shuffle(before).slice(0,2)));
+  const others=learnedList().filter(i=>!ZONES[z].chars.includes(i));
+  return shuffle(ZONES[z].chars.concat(shuffle(others).slice(0,2)));
 }
 function renderHud(){
   let h='';for(let k=0;k<HEARTS;k++)h+='<span class="'+(k<hearts?'':'off')+'">♥</span>';
@@ -535,12 +587,10 @@ function showResult(won){
     const first=!save.cleared[zone];
     if(first){save.cleared[zone]=true;save.talents+=z.pay;persist()}
     renderTop();
-    const nx=zone+1<ZONES.length&&ZONES[zone+1].ready;
     $('rbig').textContent='골리앗이 쓰러졌어!';
     $('rgot').hidden=!first;$('rgot').textContent='달란트 '+z.pay+'개 받았어!';
-    $('rsub').textContent=first?'새 한자 카드를 얻었어.'+(nx?' 다음 골목도 열렸어.':''):'이미 깬 골목이라 이번엔 달란트를 못 받아.';
-    if(first&&nx)btn('다음 골목으로',()=>startLearn(zone+1),true);
-    btn('마을 지도로',renderHome,!(first&&nx));
+    $('rsub').textContent=first?z.name+'을 지켜 냈어!':'이미 깬 골목이라 이번엔 달란트를 못 받아.';
+    btn('마을 지도로',renderHome,true);
   }else{
     sfx.lose();
     $('rbig').textContent='앗, 하트가 다 없어졌어.';
@@ -550,6 +600,16 @@ function showResult(won){
     if(!review)btn('연습부터 다시',()=>startLearn(zone));
     btn('마을 지도로',renderHome);
   }
+  view('result');
+}
+function showPreDone(list){
+  stopAll();
+  const row=$('rrow');row.innerHTML='';
+  sfx.done();
+  $('rbig').textContent='새 글자 '+list.length+'개를 만났어!';
+  $('rgot').hidden=true;
+  $('rsub').innerHTML=list.map(i=>CH[i].c).join(' ')+'<br>학원에서 배우고 오면<br>이 글자로 골리앗과 싸울 수 있어.';
+  [['마을 지도로',renderHome,true],['한 번 더 보기',()=>startPreview(list)]].forEach(([l,f,p])=>{const b=document.createElement('button');b.type='button';b.textContent=l;if(p)b.className='pri';b.addEventListener('click',f);row.appendChild(b)});
   view('result');
 }
 
