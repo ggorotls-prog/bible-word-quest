@@ -66,6 +66,9 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
 .hearts .off{color:#9FB0AA}
 .hp{flex:1;height:14px;background:#fff;border:2px solid var(--ink);border-radius:999px;overflow:hidden;min-width:0}
 .hp i{display:block;height:100%;background:var(--hurt);width:100%;transition:width .35s}
+.rnd{font-family:var(--f-display);font-size:15px;white-space:nowrap}
+.tm{height:8px;margin:6px 10px 0;background:#fff;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
+.tm i{display:block;height:100%;background:var(--sun);width:100%}
 .fly{position:absolute;border-radius:50%;background:#7C8187;border:2px solid var(--ink);width:16px;height:16px;pointer-events:none}
 .fly.big{width:28px;height:28px}
 .spear{position:absolute;width:70px;height:6px;background:#6B4A2B;border-radius:3px;pointer-events:none}
@@ -146,7 +149,6 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
       <div class="top">
         <button class="small" id="back" type="button">마을 지도로</button>
         <div class="dots" id="dots"></div>
-        <button class="small" id="penchip" type="button" hidden>손가락도 쓰기</button>
       </div>
       <div class="side">
       <div class="scene" id="scene" hidden>
@@ -154,7 +156,9 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
           <span class="hearts" id="hearts" aria-label="하트"></span>
           <div class="hp" aria-label="골리앗 힘"><i id="hp"></i></div>
           <span id="hpn"></span>
+          <span class="rnd" id="rnd"></span>
         </div>
+        <div class="tm" id="tmw" hidden><i id="tm"></i></div>
         <svg viewBox="0 0 600 170" role="img" aria-label="다윗과 골리앗이 마주 서 있다">
           <rect x="0" y="140" width="600" height="30" fill="#B9D8A8"/>
           <circle cx="300" cy="150" r="5" fill="#9BBF88"/><circle cx="220" cy="158" r="4" fill="#9BBF88"/><circle cx="390" cy="156" r="4" fill="#9BBF88"/>
@@ -362,9 +366,9 @@ $('gdone').addEventListener('click',()=>{
 });
 $('dRev').addEventListener('click',()=>{if(learnedList().length)startReview()});
 
-/* 쓰기 칸: 펜·손가락 입력을 직접 받아 판정기에 넘긴다 */
+/* 쓰기 칸: 펜 입력만 받아 판정기에 넘긴다(손가락·손바닥은 언제나 무시. 컴퓨터 시험용 마우스는 받는다) */
 const wrap=$('wrap'),ink=$('ink'),target=$('target'),ictx=ink.getContext('2d');
-let writer=null,quizOn=false,run=0,pen=false,active=null,activeType='',swallow=false,last=null,lw=0,inkTimer=0;
+let writer=null,quizOn=false,run=0,active=null,swallow=false,last=null,lw=0,inkTimer=0;
 
 function sizeInk(){
   const r=wrap.getBoundingClientRect(),d=window.devicePixelRatio||1;
@@ -384,13 +388,8 @@ function fire(type,e){const s=target.querySelector('svg');if(s)s.dispatchEvent(n
   window.addEventListener(t,e=>{if(e.isTrusted&&quizOn&&active!==null)e.stopPropagation()},true);
 });
 wrap.addEventListener('pointerdown',e=>{
-  if(!quizOn)return;
-  if(e.pointerType==='pen'){
-    if(!pen){pen=true;renderPen()}
-    if(active!==null&&activeType!=='pen')dropStroke();
-  }else if(e.pointerType==='touch'&&pen)return;
+  if(!quizOn||e.pointerType==='touch')return;
   if(active!==null)return;
-  activeType=e.pointerType;
   active=e.pointerId;try{wrap.setPointerCapture(e.pointerId)}catch(_){}
   clearInk();last=pt(e);lw=widthFor(last.p);
   ictx.beginPath();ictx.arc(last.x,last.y,lw/2,0,Math.PI*2);ictx.fill();
@@ -419,8 +418,6 @@ function endStroke(e){
 }
 wrap.addEventListener('pointerup',endStroke);
 wrap.addEventListener('pointercancel',endStroke);
-function renderPen(){const b=$('penchip');b.hidden=!pen&&b.dataset.seen!=='1';if(pen)b.dataset.seen='1';b.textContent=pen?'손가락도 쓰기':'펜으로만 쓰기'}
-$('penchip').addEventListener('click',()=>{pen=!pen;renderPen()});
 
 function flash(cls){wrap.classList.remove(cls);void wrap.offsetWidth;wrap.classList.add(cls)}
 function makeWriter(ch,outline){
@@ -438,7 +435,7 @@ function startQuiz(o){
     onMistake:d=>{if(swallow)return;fadeInk();flash('miss');o.onMiss(d)},
     onComplete:d=>{quizOn=false;flash('good');o.onDone(d)}});
 }
-function stopAll(){run++;quizOn=false;active=null;if(writer){try{writer.cancelQuiz()}catch(e){}}clearInk();$('pop').innerHTML=''}
+function stopAll(){run++;quizOn=false;active=null;stopTimer();if(writer){try{writer.cancelQuiz()}catch(e){}}clearInk();$('pop').innerHTML=''}
 window.addEventListener('resize',()=>{if(!$('play').hidden&&writer){const s=Math.floor(wrap.clientWidth);try{writer.updateDimensions({width:s,height:s,padding:Math.round(s*.09)})}catch(e){}sizeInk()}});
 
 /* 쓰기 연습: 예습(따라 쓰기만) · 진 뒤 연습(따라 쓰기 → 혼자 쓰기) · 카드 연습 */
@@ -509,8 +506,13 @@ function popStones(i,my){
 $('again').addEventListener('click',()=>{if(mode==='learn'){const st=steps[si];stopAll();steps[si]={i:st.i,t:'trace'};learnStep()}});
 $('back').addEventListener('click',()=>{stopAll();renderHome()});
 
-/* 싸움(골목 보스·오늘의 복습): 획 하나 = 물맷돌 하나 */
-let fightKind='zone',prompts=[],pi=0,hp=0,hpMax=0,hearts=HEARTS;
+/* 싸움(골목 보스·오늘의 복습): 획 하나 = 물맷돌 하나. 같은 글자로 세 번 싸운다(따라 쓰기 → 혼자 쓰기 → 빨리 쓰기) */
+const ROUNDS=[
+  {t:'trace',name:'첫째 싸움',sub:'흐린 글씨를 따라 쓰면 물맷돌이 날아가.',hurt:false},
+  {t:'solo',name:'둘째 싸움',sub:'이번엔 혼자 써 봐. 획을 바르게 쓰면 물맷돌이 날아가.',hurt:true},
+  {t:'fast',name:'셋째 싸움',sub:'노란 막대가 다 줄기 전에 써!',hurt:true}
+];
+let fightKind='zone',prompts=[],order=[],pi=0,rnd=0,hp=0,hpMax=0,roundHp=0,hearts=HEARTS,tmRaf=0;
 function buildPrompts(z){
   const others=learnedList().filter(i=>!ZONES[z].chars.includes(i));
   return shuffle(ZONES[z].chars.concat(shuffle(others).slice(0,2)));
@@ -520,37 +522,83 @@ function renderHud(){
   $('hearts').innerHTML=h;
   $('hp').style.width=Math.max(0,hp/hpMax*100)+'%';
   $('hpn').textContent='골리앗 힘 '+Math.max(0,hp);
+  $('rnd').textContent=(rnd+1)+'/'+ROUNDS.length;
 }
+function renderFightDots(){
+  const d=$('dots');d.innerHTML='';
+  order.forEach((x,k)=>{const el=document.createElement('i');el.className=k<pi?'on':k===pi?'now':'';d.appendChild(el)});
+}
+function stopTimer(){cancelAnimationFrame(tmRaf);tmRaf=0;$('tmw').hidden=true}
 function startBoss(){startFight('zone',buildPrompts(zone))}
 function startReview(){const p=reviewPick();if(p.length)startFight('review',p)}
 function startFight(kind,list){
-  mode='boss';fightKind=kind;prompts=list;pi=0;
-  hpMax=prompts.reduce((a,i)=>a+strokes(i),0);hp=hpMax;hearts=HEARTS;
-  $('scene').hidden=false;$('again').hidden=true;$('dots').innerHTML='';$('pop').innerHTML='';
+  mode='boss';fightKind=kind;prompts=list;
+  hpMax=prompts.reduce((a,i)=>a+strokes(i),0)*ROUNDS.length;hp=hpMax;
+  $('scene').hidden=false;$('again').hidden=true;$('pop').innerHTML='';
   $('goliath').classList.remove('fall','hit');$('david').classList.remove('hurt');
-  view('play');renderHud();bossPrompt();
+  view('play');startRound(0);
+}
+/* 진 싸움만 다시: 골리앗 힘은 그 싸움을 시작할 때로 */
+function retryRound(){
+  mode='boss';hp=roundHp;
+  $('scene').hidden=false;$('again').hidden=true;$('pop').innerHTML='';
+  $('goliath').classList.remove('fall','hit');$('david').classList.remove('hurt');
+  view('play');startRound(rnd);
+}
+function startRound(r){
+  const my=++run;
+  rnd=r;hearts=HEARTS;roundHp=hp;order=shuffle(prompts);pi=0;
+  stopTimer();renderHud();renderFightDots();
+  target.innerHTML='';clearInk();
+  $('say').textContent=ROUNDS[r].name+(r?'! 골리앗이 다시 일어났어.':' 시작!');
+  $('sub').textContent=ROUNDS[r].sub;
+  setTimeout(()=>{if(my===run)bossPrompt()},r?1400:900);
 }
 function bossPrompt(){
-  const ch=CH[prompts[pi]],my=++run;let missed=false;
-  $('say').textContent='“'+ch.hun+' '+ch.eum+'”'+eul(ch.eum)+' 써서 물맷돌을 던져!';
-  $('sub').textContent='획을 바르게 쓰면 물맷돌이 날아가.';
-  makeWriter(ch.c,false);
+  const R=ROUNDS[rnd],ch=CH[order[pi]],my=++run;let missed=false;
+  renderFightDots();
+  $('say').textContent='“'+ch.hun+' '+ch.eum+'”'+eul(ch.eum)+(R.t==='trace'?' 따라 써서':' 써서')+' 물맷돌을 던져!';
+  $('sub').textContent=R.sub;
+  makeWriter(ch.c,R.t==='trace');
+  const hurt=()=>{
+    if(!missed){missed=true;save.weak[ch.c]=1;persist()}
+    hearts--;spearAttack();
+    if(hearts<=0){stopAll();const r=run;setTimeout(()=>{if(r===run)showResult(false)},900);return false}
+    return true;
+  };
+  /* 셋째 싸움: 획 수에 맞춘 시간 막대. 다 줄면 골리앗이 창을 던지고 막대가 다시 찬다 */
+  const startTimer=()=>{
+    /* 앱을 내렸다 올려도 시간이 흐르지 않게: 한 장면에 0.1초까지만 더한다 */
+    const ms=(strokes(order[pi])*3+4)*1000;let used=0,prev=performance.now();
+    $('tmw').hidden=false;
+    const step=now=>{
+      if(my!==run)return;
+      used+=Math.min(Math.max(now-prev,0),100);prev=now;
+      const left=1-used/ms;
+      $('tm').style.width=Math.max(0,left*100)+'%';
+      if(left<=0){if(hurt())startTimer();return}
+      tmRaf=requestAnimationFrame(step);
+    };
+    tmRaf=requestAnimationFrame(step);
+  };
+  if(R.t==='fast')startTimer();
   startQuiz({hintAfter:1,
     onStroke:d=>{if(my!==run)return;sfx.tick(d.strokeNum);hp--;throwStone(d.strokesRemaining===0)},
     onMiss:d=>{
       if(my!==run)return;
-      if(d.mistakesOnStroke!==1){sfx.miss();return}
-      if(!missed){missed=true;save.weak[ch.c]=1;persist()}
-      hearts--;spearAttack();
-      if(hearts<=0){stopAll();const r=run;setTimeout(()=>{if(r===run)showResult(false)},900)}
+      if(!R.hurt||d.mistakesOnStroke!==1){sfx.miss();return}
+      hurt();
     },
     onDone:()=>{
       if(my!==run)return;
-      if(!missed)delete save.weak[ch.c];
+      stopTimer();
+      if(R.hurt&&!missed)delete save.weak[ch.c];
       save.last[ch.c]=Date.now();persist();
-      pi++;
-      if(pi>=prompts.length){const r=++run;setTimeout(()=>{if(r===run){$('goliath').classList.add('fall');sfx.win()}},350);setTimeout(()=>{if(r===run)showResult(true)},1700)}
-      else setTimeout(()=>{if(my===run)bossPrompt()},950);
+      pi++;renderFightDots();
+      if(pi<order.length){setTimeout(()=>{if(my===run)bossPrompt()},950);return}
+      const r=++run;
+      if(rnd<ROUNDS.length-1){setTimeout(()=>{if(r===run){bump('goliath','hit');sfx.hit(true);startRound(rnd+1)}},700);return}
+      setTimeout(()=>{if(r===run){$('goliath').classList.add('fall');sfx.win()}},350);setTimeout(()=>{if(r===run)showResult(true)},1700);
     }});
 }
 function fly(cls,from,to,ms,done){
@@ -595,8 +643,8 @@ function showResult(won){
     sfx.lose();
     $('rbig').textContent='앗, 하트가 다 없어졌어.';
     $('rgot').hidden=true;
-    $('rsub').textContent='괜찮아. 쓰는 차례를 다시 보고 오면 이길 수 있어.';
-    btn('다시 싸우기',review?startReview:startBoss,true);
+    $('rsub').textContent=ROUNDS[rnd].name+'에서 졌어. 괜찮아, 골리앗도 많이 지쳤어. 이 싸움부터 다시 하면 돼.';
+    btn(ROUNDS[rnd].name+' 다시',retryRound,true);
     if(!review)btn('연습부터 다시',()=>startLearn(zone));
     btn('마을 지도로',renderHome);
   }
