@@ -549,7 +549,7 @@ function startRound(r){
   const my=++run;
   rnd=r;hearts=HEARTS;roundHp=hp;order=shuffle(prompts);pi=0;
   stopTimer();renderHud();renderFightDots();
-  target.innerHTML='';clearInk();
+  makeWriter(CH[order[0]].c,ROUNDS[r].t==='trace');
   $('say').textContent=ROUNDS[r].name+(r?'! 골리앗이 다시 일어났어.':' 시작!');
   $('sub').textContent=ROUNDS[r].sub;
   setTimeout(()=>{if(my===run)bossPrompt()},r?1400:900);
