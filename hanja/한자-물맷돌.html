@@ -101,12 +101,23 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
 .pop b{width:20px;height:20px;border-radius:50%;background:#7C8187;border:2px solid var(--ink);animation:pop .3s backwards}
 @keyframes pop{from{transform:scale(0)}70%{transform:scale(1.3)}}
 
-@media (orientation:landscape) and (max-height:820px){
-  .pl{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:center}
+/* 가로 화면(2026-12-03): 태블릿 크기와 상관없이 좌우로 나눈다. 쓰기 칸은 화면 높이에 맞춰 키운다. */
+.hm{display:flex;flex-direction:column;gap:12px}
+.hm-l,.hm-r{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (orientation:landscape) and (min-width:700px){
+  .app{max-width:1400px}
+  .pl{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;align-items:center}
   .pl .top{grid-column:1/-1}
-  .wrap{width:min(68vh,46vw)}
-  .app{max-width:1100px}
+  .wrap{width:max(240px,min(calc(100vh - 150px),calc(100dvh - 150px),60vw));max-width:none}
   .scene{max-width:none}
+}
+@media (orientation:landscape) and (min-width:1024px) and (min-height:560px){
+  .hm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+  .hm .doors{grid-template-columns:1fr}
+  .hm .road{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .hm .zone .zc{font-size:clamp(14px,1.35vw,20px);letter-spacing:0}
+  .hm-r{max-height:calc(100dvh - 90px);overflow-y:auto;padding-right:4px}
+  .hm-r h2{margin-top:0}
 }
 .side{display:flex;flex-direction:column;gap:10px;min-width:0}
 /* 결과 */
@@ -129,18 +140,22 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
   </div>
 
   <section id="home">
-    <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="hm">
+     <div class="hm-l">
       <div class="doors">
         <button class="door pre" id="dPre" type="button"><span class="dt">새 글자 만나기</span><span class="ds" id="dPreC"></span><span class="dn" id="dPreN"></span></button>
         <button class="door rev" id="dRev" type="button"><span class="dt">배운 글자로 골리앗과 싸우기</span><span class="ds" id="dRevC"></span><span class="dn" id="dRevN"></span></button>
       </div>
       <h2>마을 지도</h2>
       <div class="road" id="road"></div>
+      <p class="note">어른은 맨 위 「한자 물맷돌」을 길게 누르세요. 학원에서 배운 글자를 고를 수 있어요.</p>
+     </div>
+     <div class="hm-r">
       <h2 id="cardt">모은 한자 카드</h2>
       <div class="cards" id="cards"></div>
       <p class="note">모은 카드를 누르면 그 글자를 다시 써 볼 수 있어.</p>
-      <p class="note">어른은 맨 위 「한자 물맷돌」을 길게 누르세요. 학원에서 배운 글자를 고를 수 있어요.</p>
       <p class="note" id="nosave" hidden>이 기기에서는 기록이 저장되지 않아. 게임을 닫으면 처음부터 다시 해야 해.</p>
+     </div>
     </div>
   </section>
 
