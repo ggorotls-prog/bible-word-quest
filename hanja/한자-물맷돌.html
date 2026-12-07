@@ -100,6 +100,18 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
 .pop{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;font-family:var(--f-display);font-size:20px}
 .pop b{width:20px;height:20px;border-radius:50%;background:#7C8187;border:2px solid var(--ink);animation:pop .3s backwards}
 @keyframes pop{from{transform:scale(0)}70%{transform:scale(1.3)}}
+/* 알아맞히기 싸움(2026-12-07 B안): 쓰기 칸 자리에 문제와 보기 넷 */
+.choice{width:min(100%,58vh,520px);margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.qbig{background:var(--card);border:3px solid var(--grid);border-radius:10px;text-align:center;font-family:var(--f-hanja);font-size:clamp(72px,16vh,130px);line-height:1.15;padding:12px 8px}
+.qbig.calc{font-size:clamp(48px,9vh,80px);padding:24px 8px}
+.qbig.txt{font-family:var(--f-display);font-size:clamp(36px,7vh,56px);padding:28px 8px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{font-size:clamp(24px,4.4vh,34px);padding:14px 6px;border-radius:16px;min-width:0}
+.opt.han{font-family:var(--f-hanja);font-size:clamp(40px,7vh,56px);padding:6px}
+.opt.right{background:#DDEFE7;border-color:var(--jade);border-width:4px;color:var(--jade-d)}
+.opt.wrong{background:#F6D9D5;border-color:var(--hurt);opacity:.6}
+.choice.miss{animation:shake .3s}
+.choice[hidden],.wrap[hidden]{display:none}
 
 /* 가로 화면(2026-12-03): 태블릿 크기와 상관없이 좌우로 나눈다. 쓰기 칸은 화면 높이에 맞춰 키운다. */
 .hm{display:flex;flex-direction:column;gap:12px}
@@ -108,7 +120,7 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
   .app{max-width:1400px}
   .pl{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;align-items:center}
   .pl .top{grid-column:1/-1}
-  .wrap{width:max(240px,min(calc(100vh - 150px),calc(100dvh - 150px),60vw));max-width:none}
+  .wrap,.choice{width:max(240px,min(calc(100vh - 150px),calc(100dvh - 150px),60vw));max-width:none}
   .scene{max-width:none}
 }
 @media (orientation:landscape) and (min-width:1024px) and (min-height:560px){
@@ -221,6 +233,10 @@ h2{font-family:var(--f-display);font-weight:400;font-size:20px;margin:6px 0 0}
         </svg>
         <div id="target"></div>
         <canvas id="ink"></canvas>
+      </div>
+      <div class="choice" id="choice" hidden>
+        <div class="qbig" id="qbig"></div>
+        <div class="opts" id="opts"></div>
       </div>
     </div>
   </section>
@@ -450,7 +466,9 @@ function startQuiz(o){
     onMistake:d=>{if(swallow)return;fadeInk();flash('miss');o.onMiss(d)},
     onComplete:d=>{quizOn=false;flash('good');o.onDone(d)}});
 }
-function stopAll(){run++;quizOn=false;active=null;stopTimer();if(writer){try{writer.cancelQuiz()}catch(e){}}clearInk();$('pop').innerHTML=''}
+function stopAll(){run++;quizOn=false;active=null;stopTimer();if(writer){try{writer.cancelQuiz()}catch(e){}}clearInk();$('pop').innerHTML='';showPad(false)}
+/* 쓰기 칸 ↔ 고르기 칸 */
+function showPad(pick){$('wrap').hidden=pick;$('choice').hidden=!pick;$('choice').classList.remove('miss');if(pick){$('opts').innerHTML='';$('qbig').textContent=''}}
 window.addEventListener('resize',()=>{if(!$('play').hidden&&writer){const s=Math.floor(wrap.clientWidth);try{writer.updateDimensions({width:s,height:s,padding:Math.round(s*.09)})}catch(e){}sizeInk()}});
 
 /* 쓰기 연습: 예습(따라 쓰기만) · 진 뒤 연습(따라 쓰기 → 혼자 쓰기) · 카드 연습 */
@@ -487,7 +505,7 @@ function renderDots(){
 }
 function learnStep(){
   const st=steps[si],ch=CH[st.i],my=++run;
-  renderDots();$('pop').innerHTML='';
+  renderDots();$('pop').innerHTML='';showPad(false);
   $('say').textContent=ch.hun+' '+ch.eum;
   makeWriter(ch.c,st.t==='trace');
   const begin=()=>{
@@ -521,13 +539,77 @@ function popStones(i,my){
 $('again').addEventListener('click',()=>{if(mode==='learn'){const st=steps[si];stopAll();steps[si]={i:st.i,t:'trace'};learnStep()}});
 $('back').addEventListener('click',()=>{stopAll();renderHome()});
 
-/* 싸움(골목 보스·오늘의 복습): 획 하나 = 물맷돌 하나. 같은 글자로 세 번 싸운다(따라 쓰기 → 혼자 쓰기 → 빨리 쓰기) */
+/* 싸움(골목 보스·오늘의 복습): 획 하나 = 물맷돌 하나. 같은 글자로 네 번 싸운다(따라 쓰기 → 알아맞히기 → 혼자 쓰기 → 빨리 쓰기) */
 const ROUNDS=[
   {t:'trace',name:'첫째 싸움',sub:'흐린 글씨를 따라 쓰면 물맷돌이 날아가.',hurt:false},
-  {t:'solo',name:'둘째 싸움',sub:'이번엔 혼자 써 봐. 획을 바르게 쓰면 물맷돌이 날아가.',hurt:true},
-  {t:'fast',name:'셋째 싸움',sub:'노란 막대가 다 줄기 전에 써!',hurt:true}
+  {t:'pick',name:'둘째 싸움',sub:'맞는 답을 누르면 물맷돌이 날아가.',hurt:true},
+  {t:'solo',name:'셋째 싸움',sub:'이번엔 혼자 써 봐. 획을 바르게 쓰면 물맷돌이 날아가.',hurt:true},
+  {t:'fast',name:'넷째 싸움',sub:'노란 막대가 다 줄기 전에 써!',hurt:true}
 ];
-let fightKind='zone',prompts=[],order=[],pi=0,rnd=0,hp=0,hpMax=0,roundHp=0,hearts=HEARTS,tmRaf=0;
+let fightKind='zone',prompts=[],order=[],pi=0,rnd=0,hp=0,hpMax=0,roundHp=0,hearts=HEARTS,tmRaf=0,fightMiss={},lastType='';
+
+/* 알아맞히기 문제(2026-12-07 B안): ① 뜻·소리 고르기 ② 글자 찾기 ③ 소리 고르기 ④ 셈(一~十). 보기는 배운 글자에서 뽑는다 */
+const hunEum=i=>CH[i].hun+' '+CH[i].eum;
+function pickOptions(i,label){
+  /* 보기 넷: 정답 + 표시(label)가 겹치지 않는 글자 셋. 배운 글자가 모자라면 열린 글자에서 채운다 */
+  const seen=new Set([label(i)]),out=[i];
+  const pools=[shuffle(learnedList()),shuffle(CH.map((c,k)=>k).filter(hasData))];
+  for(const pool of pools)for(const k of pool){
+    if(out.length>=4)break;
+    const v=label(k);if(seen.has(v))continue;
+    seen.add(v);out.push(k);
+  }
+  return shuffle(out);
+}
+function calcQuestion(i){
+  /* 답(i+1)이 되는 더하기·빼기. 두 수 모두 배운 숫자 글자만. 보기도 배운 숫자 글자에서 */
+  const nums=learnedList().filter(k=>k<10);
+  if(i>=10||nums.length<4)return null;
+  const v=i+1,ok=n=>n>=1&&n<=10&&nums.includes(n-1),list=[];
+  for(let a=1;a<=10;a++){const b=v-a;if(a<=b&&ok(a)&&ok(b))list.push([a,'+',b]);const c=a-v;if(c>=1&&ok(a)&&ok(c))list.push([a,'−',c])}
+  if(!list.length)return null;
+  const q=list[Math.floor(Math.random()*list.length)];
+  const opts=[i].concat(shuffle(nums.filter(k=>k!==i)).sort((x,y)=>Math.abs(x-i)-Math.abs(y-i)).slice(0,3));
+  return {big:CH[q[0]-1].c+' '+q[1]+' '+CH[q[2]-1].c,big2:false,calc:true,ask:(q[1]==='+'?'더하면':'빼면')+' 어느 글자가 될까?',opts:shuffle(opts),han:true,lab:k=>CH[k].c};
+}
+function makeQuestion(i){
+  const ch=CH[i],calc=calcQuestion(i);
+  let types=['hun','find','eum'];if(calc)types.push('calc');
+  const fresh=types.filter(t=>t!==lastType);
+  const t=shuffle(fresh.length?fresh:types)[0];lastType=t;
+  if(t==='calc')return calc;
+  if(t==='hun')return {big:ch.c,big2:false,ask:'이 글자는 뭘까?',opts:pickOptions(i,hunEum),han:false,lab:hunEum};
+  if(t==='find')return {big:hunEum(i),big2:true,ask:'이 글자를 찾아 봐!',opts:pickOptions(i,k=>CH[k].c),han:true,lab:k=>CH[k].c};
+  return {big:ch.c,big2:false,ask:'이 글자는 어떻게 읽을까?',opts:pickOptions(i,k=>CH[k].eum),han:false,lab:k=>CH[k].eum};
+}
+function pickPrompt(my,i,R,next){
+  const q=makeQuestion(i);let missed=false,lock=false;
+  showPad(true);
+  $('qbig').textContent=q.big;$('qbig').className='qbig'+(q.big2?' txt':q.calc?' calc':'');
+  $('say').textContent=q.ask;$('sub').textContent=R.sub;
+  q.opts.forEach(k=>{
+    const b=document.createElement('button');b.type='button';b.className='opt'+(q.han?' han':'');b.textContent=q.lab(k);
+    b.addEventListener('click',()=>{
+      if(my!==run||lock)return;
+      if(k===i){
+        lock=true;b.classList.add('right');
+        sfx.tick(1);hp-=strokes(i);throwStone(true);
+        $('sub').textContent=CH[i].c+' — '+hunEum(i);
+        setTimeout(()=>{if(my===run)next(missed)},1100);
+        return;
+      }
+      if(b.classList.contains('wrong'))return;
+      b.classList.add('wrong');flash2();sfx.miss();
+      [...$('opts').children].forEach((x,n)=>{if(q.opts[n]===i)x.classList.add('right')});
+      $('sub').textContent='초록 칸이 맞는 답이야. 눌러 봐.';
+      if(!missed){missed=true;fightMiss[i]=1;save.weak[CH[i].c]=1;persist();
+        hearts--;spearAttack();
+        if(hearts<=0){const r=++run;setTimeout(()=>{if(r===run)showResult(false)},900)}}
+    });
+    $('opts').appendChild(b);
+  });
+}
+function flash2(){const c=$('choice');c.classList.remove('miss');void c.offsetWidth;c.classList.add('miss')}
 function buildPrompts(z){
   const others=learnedList().filter(i=>!ZONES[z].chars.includes(i));
   return shuffle(ZONES[z].chars.concat(shuffle(others).slice(0,2)));
@@ -547,7 +629,7 @@ function stopTimer(){cancelAnimationFrame(tmRaf);tmRaf=0;$('tmw').hidden=true}
 function startBoss(){startFight('zone',buildPrompts(zone))}
 function startReview(){const p=reviewPick();if(p.length)startFight('review',p)}
 function startFight(kind,list){
-  mode='boss';fightKind=kind;prompts=list;
+  mode='boss';fightKind=kind;prompts=list;fightMiss={};lastType='';
   hpMax=prompts.reduce((a,i)=>a+strokes(i),0)*ROUNDS.length;hp=hpMax;
   $('scene').hidden=false;$('again').hidden=true;$('pop').innerHTML='';
   $('goliath').classList.remove('fall','hit');$('david').classList.remove('hurt');
@@ -564,7 +646,8 @@ function startRound(r){
   const my=++run;
   rnd=r;hearts=HEARTS;roundHp=hp;order=shuffle(prompts);pi=0;
   stopTimer();renderHud();renderFightDots();
-  makeWriter(CH[order[0]].c,ROUNDS[r].t==='trace');
+  if(ROUNDS[r].t==='pick'){showPad(true);$('qbig').className='qbig txt';$('qbig').textContent='?'}
+  else{showPad(false);makeWriter(CH[order[0]].c,ROUNDS[r].t==='trace')}
   $('say').textContent=ROUNDS[r].name+(r?'! 골리앗이 다시 일어났어.':' 시작!');
   $('sub').textContent=ROUNDS[r].sub;
   setTimeout(()=>{if(my===run)bossPrompt()},r?1400:900);
@@ -572,11 +655,22 @@ function startRound(r){
 function bossPrompt(){
   const R=ROUNDS[rnd],ch=CH[order[pi]],my=++run;let missed=false;
   renderFightDots();
+  /* 한 글자가 끝났을 때: 다음 글자 → 다음 싸움 → 골리앗 쓰러짐 */
+  const finish=()=>{
+    save.last[ch.c]=Date.now();persist();
+    pi++;renderFightDots();
+    if(pi<order.length){setTimeout(()=>{if(my===run)bossPrompt()},R.t==='pick'?200:950);return}
+    const r=++run;
+    if(rnd<ROUNDS.length-1){setTimeout(()=>{if(r===run){bump('goliath','hit');sfx.hit(true);startRound(rnd+1)}},700);return}
+    setTimeout(()=>{if(r===run){$('goliath').classList.add('fall');sfx.win()}},350);setTimeout(()=>{if(r===run)showResult(true)},1700);
+  };
+  if(R.t==='pick'){pickPrompt(my,order[pi],R,finish);return}
+  showPad(false);
   $('say').textContent='“'+ch.hun+' '+ch.eum+'”'+eul(ch.eum)+(R.t==='trace'?' 따라 써서':' 써서')+' 물맷돌을 던져!';
   $('sub').textContent=R.sub;
   makeWriter(ch.c,R.t==='trace');
   const hurt=()=>{
-    if(!missed){missed=true;save.weak[ch.c]=1;persist()}
+    if(!missed){missed=true;fightMiss[order[pi]]=1;save.weak[ch.c]=1;persist()}
     hearts--;spearAttack();
     if(hearts<=0){stopAll();const r=run;setTimeout(()=>{if(r===run)showResult(false)},900);return false}
     return true;
@@ -607,13 +701,9 @@ function bossPrompt(){
     onDone:()=>{
       if(my!==run)return;
       stopTimer();
-      if(R.hurt&&!missed)delete save.weak[ch.c];
-      save.last[ch.c]=Date.now();persist();
-      pi++;renderFightDots();
-      if(pi<order.length){setTimeout(()=>{if(my===run)bossPrompt()},950);return}
-      const r=++run;
-      if(rnd<ROUNDS.length-1){setTimeout(()=>{if(r===run){bump('goliath','hit');sfx.hit(true);startRound(rnd+1)}},700);return}
-      setTimeout(()=>{if(r===run){$('goliath').classList.add('fall');sfx.win()}},350);setTimeout(()=>{if(r===run)showResult(true)},1700);
+      /* 헷갈린 글자 표시는 이번 싸움 내내 한 번도 안 틀렸을 때만 지운다 */
+      if(R.hurt&&!missed&&!fightMiss[order[pi]])delete save.weak[ch.c];
+      finish();
     }});
 }
 function fly(cls,from,to,ms,done){
