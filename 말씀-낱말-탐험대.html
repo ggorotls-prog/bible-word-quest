@@ -2136,22 +2136,25 @@ function bible(reason){
   on("admBtn",()=>{sfx("tap");adminLogin()});
   on("giftBtn",()=>{sfx("tap");giftTime(reason)});
 }
-/* 부모님 상(2026-11-14 룡: 양보했을 때처럼 상으로 시간 주기). 앱 비밀번호 4자리를 눌러야 시간을 고를 수 있다 */
-function giftTime(reason){
-  const box=document.createElement("div");box.className="admbox";document.body.appendChild(box);
-  const close=()=>box.remove();box.onclick=e=>{if(e.target===box)close()};
-  let typed="";
-  const pin=()=>{box.innerHTML=`<form onsubmit="return false"><b style="font-family:var(--display);font-size:20px;color:var(--olive-dark)">부모님 비밀번호</b>
+/* 부모 비밀번호 4자리를 묻는 창. 맞으면 ok() */
+function parentPin(box,ok){
+  const close=()=>box.remove();let typed="";
+  box.innerHTML=`<form onsubmit="return false"><b style="font-family:var(--display);font-size:20px;color:var(--olive-dark)">부모님 비밀번호</b>
       <small style="color:var(--soft)">앱을 켤 때 누르는 4자리</small>
       <div class="pindots" id="gpd">${"<i></i>".repeat(4)}</div><p id="gMsg" style="color:var(--no);min-height:1.2em;margin:0;font-size:14px"></p>
       <div class="pinpad">${[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map(k=>k===""?"<span></span>":`<button type="button" class="pk" data-k="${k}">${k}</button>`).join("")}</div>
       <button type="button" class="btn ghost sm" id="gNo">닫기</button></form>`;
-    box.querySelector("#gNo").onclick=close;
-    const draw=()=>box.querySelectorAll("#gpd i").forEach((d,i)=>d.classList.toggle("on",i<typed.length));
-    box.querySelectorAll(".pk").forEach(b=>b.onclick=()=>{const k=b.dataset.k;sfx("tap");
-      if(k==="⌫"){typed=typed.slice(0,-1);draw();return}
-      if(typed.length>=4)return;typed+=k;draw();if(typed.length<4)return;
-      setTimeout(()=>{if(pinHash(typed)===pinSaved){sfx("good");pick()}else{sfx("bad");typed="";draw();box.querySelector("#gMsg").textContent="비밀번호가 달라요"}},150)})};
+  box.querySelector("#gNo").onclick=close;
+  const draw=()=>box.querySelectorAll("#gpd i").forEach((d,i)=>d.classList.toggle("on",i<typed.length));
+  box.querySelectorAll(".pk").forEach(b=>b.onclick=()=>{const k=b.dataset.k;sfx("tap");
+    if(k==="⌫"){typed=typed.slice(0,-1);draw();return}
+    if(typed.length>=4)return;typed+=k;draw();if(typed.length<4)return;
+    setTimeout(()=>{if(!box.isConnected)return;if(pinHash(typed)===pinSaved){sfx("good");ok()}else{sfx("bad");typed="";draw();box.querySelector("#gMsg").textContent="비밀번호가 달라요"}},150)});
+}
+/* 부모님 상(2026-11-14 룡: 양보했을 때처럼 상으로 시간 주기). 앱 비밀번호 4자리를 눌러야 시간을 고를 수 있다 */
+function giftTime(reason){
+  const box=document.createElement("div");box.className="admbox";document.body.appendChild(box);
+  const close=()=>box.remove();box.onclick=e=>{if(e.target===box)close()};
   const pick=()=>{box.innerHTML=`<form onsubmit="return false"><b style="font-family:var(--display);font-size:20px;color:var(--olive-dark)">상으로 줄 게임 시간</b>
       <small style="color:var(--soft)">잘한 일을 칭찬해 주세요</small>
       <div style="display:flex;align-items:center;gap:8px;justify-content:center"><input id="gMin" type="number" inputmode="numeric" min="1" max="120" placeholder="10" style="width:7em;text-align:center;font-size:24px"><b>분</b></div>
@@ -2163,7 +2166,7 @@ function giftTime(reason){
       sfx("fanfare");confetti(140);toast(`부모님이 상으로 게임 ${m}분을 주셨어요!`);bible(reason)};
     box.querySelector("#gGo").onclick=give;inp.onkeydown=e=>{if(e.key==="Enter")give()}};
   if(!pinSaved){pick();return}
-  pin();
+  parentPin(box,pick);
 }
 
 /* 관리자 로그인: 업무 기록(기록 앱)과 같은 아이디·비밀번호. 맞으면 체크 없이 게임(이번에 켠 동안만). */
@@ -2254,9 +2257,38 @@ function pickKid(){
     <p style="color:var(--soft)">자기 이름을 눌러요.</p>
     <div class="actions" style="justify-content:center">${kids.map(k=>`<button class="btn ${k===kid?"gold":""} kidBtn" data-k="${esc(k)}" style="font-size:24px;padding:14px 26px">${esc(k)}</button>`).join("")}</div>
     <div class="name-row"><input id="kidname" placeholder="새 탐험대원 이름" maxlength="8" aria-label="새 탐험대원 이름"><button class="btn ghost sm" id="addKid">넣기</button></div>
+    ${kids.length?`<button class="dad" id="dropKid">부모님: 탐험대원 지우기</button>`:""}
   </div>`;
+  on("dropKid",()=>{sfx("tap");dropBox()});
   app.querySelectorAll(".kidBtn").forEach(b=>b.onclick=()=>{sfx("tap");go(b.dataset.k)});
   on("addKid",()=>{const v=document.getElementById("kidname").value.trim();if(!v)return;if(!kids.includes(v)){kids.push(v);store.set("kids",kids)}sfx("good");go(v)});
+}
+/* 탐험대원 지우기(2026-12-25 룡): 부모 비밀번호 → 누구 → 한 번 더 확인. 그 아이의 이름·비밀번호·기록만 지운다(성경 체크·게임 시간은 공용이라 그대로). 되돌릴 수 없다 */
+function dropKid(name){
+  const pins=store.get("kidpins",{});delete pins[name];
+  localStorage.setItem("mw2_kids",JSON.stringify(store.get("kids",[]).filter(k=>k!==name)));
+  localStorage.setItem("mw2_kidpins",JSON.stringify(pins));
+  if(store.get("kid","")===name)localStorage.setItem("mw2_kid",'""');
+  Object.keys(localStorage).filter(x=>x.startsWith("mw2_"+name+"/")).forEach(x=>localStorage.removeItem(x));
+  if(kid===name)kid="";if(kidKey===name){kidKey="";reloadState()}
+}
+function dropBox(){
+  const box=document.createElement("div");box.className="admbox";document.body.appendChild(box);
+  const close=()=>box.remove();box.onclick=e=>{if(e.target===box)close()};
+  const T=t=>`<b style="font-family:var(--display);font-size:22px;color:var(--olive-dark)">${t}</b>`;
+  const rd=(n,k,d)=>{try{const v=localStorage.getItem("mw2_"+n+"/"+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+  const pick=()=>{box.innerHTML=`<form onsubmit="return false">${T("누구를 지울까요?")}
+      ${store.get("kids",[]).map(k=>`<button type="button" class="btn ghost dk" data-k="${esc(k)}">${esc(k)}</button>`).join("")}
+      <button type="button" class="btn ghost sm" id="dNo">닫기</button></form>`;
+    box.querySelector("#dNo").onclick=close;box.querySelectorAll(".dk").forEach(b=>b.onclick=()=>{sfx("tap");sure(b.dataset.k)})};
+  const sure=n=>{const lv=PARTS.filter(P=>P.world).reduce((a,P)=>a+Object.values(rd(n,P.id+"_stars",{})).filter(v=>v>=3).length,0);
+    box.innerHTML=`<form onsubmit="return false">${T(`${esc(n)} 탐험대원을 지울까요?`)}
+      <p style="margin:0;line-height:1.6">달란트 <b>${rd(n,"talents",0)}개</b>와 클리어한 단계 <b>${lv}개</b>가 모두 사라져요.<br><b style="color:var(--no)">지우면 되돌릴 수 없어요.</b></p>
+      <small style="color:var(--soft);font-size:14px">말씀 체크표와 게임 시간은 그대로 있어요.</small>
+      <div class="row2"><button type="button" class="btn gold sm" id="dNo">안 지우기</button><button type="button" class="btn ghost sm" id="dGo" style="color:var(--no)">지우기</button></div></form>`;
+    box.querySelector("#dNo").onclick=close;
+    box.querySelector("#dGo").onclick=()=>{dropKid(n);close();sfx("flip");pickKid();toast(`${n} 탐험대원을 지웠어요`)}};
+  parentPin(box,pick);
 }
 /* 이름 바꾸기(2026-12-25 아이 요청): 들어와 있는 아이가 자기 이름만 바꾼다.
    이름이 저장 열쇠 앞에 붙어 있으므로(mw2_이름/…) 기록·비밀번호를 새 이름으로 옮기고, 다 옮긴 뒤에만 옛 것을 지운다. 중간에 막히면 처음대로 되돌린다 */
