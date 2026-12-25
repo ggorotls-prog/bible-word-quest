@@ -987,7 +987,8 @@ function home(){
     <div class="chars"><span class="bob">${DAVID(84,wear)}</span>${JONATHAN(70)}</div>
     <h1>말씀 낱말 탐험대</h1>
     <p>목동 소년 <b>다윗</b>과 친구 <b>요나단</b>이 성경 이야기 속으로 안내해요.<br>낱말을 맞히고, 그 뜻까지 기억하면 다음 단계가 열려요!</p>
-    <button class="btn ghost sm" id="changeKid">🧒 탐험대원: ${esc(nm())} (바꾸기)</button>
+    <p style="font-family:var(--display);font-size:20px;color:var(--ink)">🧒 탐험대원: ${esc(nm())}</p>
+    <div class="actions">${kidKey&&!isAdm()?`<button class="btn ghost sm" id="renameKid">✏️ 이름 바꾸기</button>`:""}<button class="btn ghost sm" id="changeKid">다른 탐험대원으로 들어가기</button></div>
   </div>
   <div class="row2">
     <button class="btn gold" id="toShop">${COIN(22)} 다윗 꾸미기</button>
@@ -1017,7 +1018,7 @@ function home(){
   ${isAdm()?`<p class="bossrow">🔑 관리자(테스트 계정): 모든 판·보스전이 열려 있고, 여기서 한 것은 아이 기록에 남지 않아요${avgMin()?` · 최근 판 평균 ${avgMin()}분`:""}</p>`:""}
   <button class="dad" id="dad">${openAll?"아빠용: 단계 잠금 다시 켜기":"아빠용: 모든 단계 열기"}</button>`;
   stopTimer();bindHud();
-  on("changeKid",()=>{sfx("tap");pickKid()});
+  on("changeKid",()=>{sfx("tap");pickKid()});on("renameKid",()=>{sfx("tap");renameBox()});
   on("toShop",()=>{sfx("tap");shop()});
   on("toDict",()=>{sfx("tap");dict()});
   on("toCards",()=>{sfx("tap");cardsScreen()});
@@ -1059,7 +1060,7 @@ const RETRY_COST=5; /* 틀린 문제 다시 도전(별 3개 기회) 문제당 �
 function startLevel(li,only,paid){
   stopTimer();mapView=null;
   const L=LEVELS[li],D=getD(li);
-  const items=(only||L.qs.map((_,i)=>i)).map(i=>({kind:"q",qi:i,fix:!!L.qs[i].w&&!L.qs[i].noMean&&isBlank(L.qs[i])&&L.qs[i].s.split(BL).length===2&&Math.random()<D.fix})); /* 낱말 고치기는 빈칸이 하나일 때만 */
+  const items=(only||L.qs.map((_,i)=>i)).map(i=>typeof i==="object"?{kind:"recall",w:i.w,set:i.set,old:i.old}:({kind:"q",qi:i,fix:!!L.qs[i].w&&!L.qs[i].noMean&&isBlank(L.qs[i])&&L.qs[i].s.split(BL).length===2&&Math.random()<D.fix})); /* 낱말 고치기는 빈칸이 하나일 때만 */
   if(!only){
     const here=[...new Set(L.qs.map(ansW))].filter(okW);
     shuffle(here).slice(0,2).forEach(w=>{const q=L.qs.find(x=>ansW(x)===w);items.push({kind:"recall",w,set:q.w||here})});
@@ -1353,7 +1354,7 @@ function recall(it){
   let first=true;
   app.querySelectorAll(".card .choice").forEach(b=>b.onclick=()=>{
     if(play.over)return;
-    if(b.dataset.w!==it.w){sfx("bad");b.classList.add("no");b.disabled=true;if(first)master(it.w,-1);first=false;bagAdd(it.w);
+    if(b.dataset.w!==it.w){sfx("bad");b.classList.add("no");b.disabled=true;if(first){master(it.w,-1);play.wrong.push(it)}first=false;bagAdd(it.w); /* 여기서 틀린 것도 재도전에 넣는다(2026-12-25: 14-4에서 이것만 틀리면 클리어도 재도전도 안 되던 것) */
       if(play.D.info)b.insertAdjacentHTML("beforeend",`<span class="x" style="font-family:var(--body)">${esc(M(b.dataset.w))}</span>`);
       if(hurt())return;return}
     b.classList.add("ok");app.querySelectorAll(".card .choice").forEach(x=>x.disabled=true);sfx("good");
@@ -2256,6 +2257,46 @@ function pickKid(){
   </div>`;
   app.querySelectorAll(".kidBtn").forEach(b=>b.onclick=()=>{sfx("tap");go(b.dataset.k)});
   on("addKid",()=>{const v=document.getElementById("kidname").value.trim();if(!v)return;if(!kids.includes(v)){kids.push(v);store.set("kids",kids)}sfx("good");go(v)});
+}
+/* 이름 바꾸기(2026-12-25 아이 요청): 들어와 있는 아이가 자기 이름만 바꾼다.
+   이름이 저장 열쇠 앞에 붙어 있으므로(mw2_이름/…) 기록·비밀번호를 새 이름으로 옮기고, 다 옮긴 뒤에만 옛 것을 지운다. 중간에 막히면 처음대로 되돌린다 */
+function moveKid(from,to){
+  const P="mw2_"+from+"/",Q="mw2_"+to+"/",made=[],back={};
+  try{
+    const ks=Object.keys(localStorage).filter(x=>x.startsWith(P));
+    ks.forEach(x=>{const y=Q+x.slice(P.length);localStorage.setItem(y,localStorage.getItem(x));made.push(y)});
+    ["kids","kidpins","kid"].forEach(k=>back["mw2_"+k]=localStorage.getItem("mw2_"+k));
+    const pins=store.get("kidpins",{});if(pins[from]){pins[to]=pins[from];delete pins[from]}
+    localStorage.setItem("mw2_kidpins",JSON.stringify(pins));
+    localStorage.setItem("mw2_kids",JSON.stringify(store.get("kids",[]).map(k=>k===from?to:k)));
+    localStorage.setItem("mw2_kid",JSON.stringify(to));
+    ks.forEach(x=>localStorage.removeItem(x));
+    kid=to;kidKey=to;return true;
+  }catch(e){
+    try{made.forEach(x=>localStorage.removeItem(x));for(const k in back)back[k]==null?localStorage.removeItem(k):localStorage.setItem(k,back[k])}catch(e2){}
+    return false}
+}
+function renameBox(){
+  const box=document.createElement("div");box.className="admbox";
+  box.innerHTML=`<form><b style="font-family:var(--display);font-size:22px;color:var(--olive-dark)">이름 바꾸기</b>
+    <small style="color:var(--soft);font-size:15px">이름을 바꿔도 달란트, 클리어한 단계, 비밀번호는 그대로예요.</small>
+    <input id="newName" maxlength="8" autocomplete="off" aria-label="새 이름" value="${esc(kid)}" style="font-size:22px">
+    <p id="nameMsg" style="color:var(--no);min-height:1.2em;margin:0;font-size:15px"></p>
+    <div class="row2"><button type="button" class="btn ghost sm" id="nameNo">닫기</button><button class="btn gold sm" id="nameGo">바꾸기</button></div></form>`;
+  document.body.appendChild(box);
+  const inp=box.querySelector("#newName"),msg=t=>{sfx("bad");box.querySelector("#nameMsg").textContent=t};
+  box.querySelector("#nameNo").onclick=()=>box.remove();
+  box.onclick=e=>{if(e.target===box)box.remove()};
+  inp.focus();inp.select();
+  box.querySelector("form").onsubmit=e=>{
+    e.preventDefault();const v=inp.value.trim();
+    if(!v)return msg("새 이름을 적어 주세요.");
+    if(v.includes("/"))return msg("이름에 / 표시는 쓸 수 없어요.");
+    if(v===kid)return box.remove();
+    if(store.get("kids",[]).includes(v))return msg("이미 있는 이름이에요.");
+    if(!moveKid(kid,v))return msg("이름을 바꾸지 못했어요. 다시 해 보세요.");
+    box.remove();sfx("fanfare");home();toast(`이제 이름이 ${j(v,"이에요","예요")}!`);
+  };
 }
 /* 아이 비밀번호(4자리, 아이마다): 처음이면 정하고, 있으면 맞혀야 들어간다. 맞으면 그 아이 기록으로 바꾸고 성경읽기표 */
 function kidPin(name,stage="enter",first=""){
